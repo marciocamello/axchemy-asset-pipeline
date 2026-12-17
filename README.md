@@ -32,6 +32,11 @@ without deleting anything.
   unless you ask. Passwords are only included on request, encrypted with your own password.
 - **Light/dark theme** and **English/Portuguese** interface.
 
+## Guides
+
+Step-by-step tutorials, app and CLI side by side, are in [docs/guides](docs/guides/README.md).
+Start with the one-page [recipe: Git + Google Drive + Restic](docs/guides/recipe-git-gdrive-restic.md).
+
 ## Requirements
 
 - Windows 10 or 11 (64-bit) with WebView2 (already present on Windows 11).
@@ -83,7 +88,7 @@ axp config export X:\Backups\axchemy.axpbackup  # configuration + history
 axp settings set --theme light --language en
 ```
 
-The full command reference (in Portuguese for now) is in [README.pt-BR.md](README.pt-BR.md).
+The full command reference is in [docs/cli-reference.md](docs/cli-reference.md).
 
 ## Safety rules the code follows
 
