@@ -31,7 +31,8 @@ marked **(owner)** depend on a decision or action by the owner.
   repository.
 - **Screenshots and a short GIF** in the README (project, LFS migration, backups), made with
   example data.
-- **Core and CLI messages in English** (B-010) and a complete CLI reference in English.
+- **Core and CLI messages in English** (B-010). The CLI reference in English is done
+  (`docs/cli-reference.md`).
 - **First run**: check for git/git-lfs/rclone/restic with guided installation (already partly
   exists in Settings → Tools).
 - **GitHub templates**: labels (`bug`, `enhancement`, `good first issue`), Discussions,

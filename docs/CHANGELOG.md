@@ -11,6 +11,13 @@ Record of what was delivered, by spec. Format inspired by
   exit", resuming from the Overview and Projects, and return to the right step with the newly
   created backend already selected (`docs/BACKLOG.md`, B-001).
 
+### Guides (2026-12-17)
+
+- `docs/guides/`: 14 step-by-step tutorials (app and CLI side by side) covering every flow the
+  app offers, plus a one-page recipe "Git + Google Drive + Restic".
+- `docs/cli-reference.md`: the `axp` command reference in English. All `axp` lines in the
+  guides were parsed against the current CLI.
+
 ### Open source (2026-12-17)
 
 - README in English and `README.pt-BR.md`; `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`,

@@ -6,6 +6,12 @@ Ferramenta desktop + CLI (`axp`) para gerenciar projetos Unreal com código em q
 (GitHub, GitLab, Forgejo/Gitea, Azure DevOps, servidor próprio),
 binários num backend Git LFS plugável e backups em três camadas.
 
+## Guias
+
+Tutoriais passo a passo (app e CLI lado a lado, em inglês) em
+[docs/guides](docs/guides/README.md). Comece pela receita de uma página
+[Git + Google Drive + Restic](docs/guides/recipe-git-gdrive-restic.md).
+
 ## Stack
 
 | Camada | Tecnologia |
