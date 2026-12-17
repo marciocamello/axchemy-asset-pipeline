@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AxChemy Asset Pipeline</title>
+    <script>
+      // Tema e idioma antes do React, para não piscar (spec 010). A cópia em localStorage
+      // acompanha o que está gravado em Configurações.
+      (function () {
+        try {
+          var t = localStorage.getItem("axp.theme") || "dark";
+          if (t === "system")
+            t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+          document.documentElement.dataset.theme = t === "light" ? "light" : "dark";
+          var l = localStorage.getItem("axp.language");
+          if (l) document.documentElement.lang = l;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

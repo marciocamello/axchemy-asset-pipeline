@@ -1,0 +1,24 @@
+[package]
+name = "axp-cli"
+description = "CLI `axp` do AxChemy Asset Pipeline"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "axp"
+path = "src/main.rs"
+
+[dependencies]
+axp-core.workspace = true
+clap.workspace = true
+serde_json.workspace = true
+serde.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+assert_cmd.workspace = true
+tempfile.workspace = true

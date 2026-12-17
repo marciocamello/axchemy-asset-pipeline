@@ -1,0 +1,46 @@
+[workspace]
+resolver = "3"
+members = ["crates/axp-core", "crates/axp-cli", "apps/desktop/src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.93"
+license = "MIT OR Apache-2.0"
+authors = ["Marcio Vale and contributors"]
+repository = "https://github.com/marciocamello/axchemy-asset-pipeline"
+homepage = "https://github.com/marciocamello/axchemy-asset-pipeline"
+
+[workspace.dependencies]
+axp-core = { path = "crates/axp-core" }
+clap = { version = "4.6", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+time = { version = "0.3", features = ["formatting", "parsing", "macros", "local-offset"] }
+dirs = "7"
+sqlx = { version = "0.8", default-features = false, features = ["sqlite", "runtime-tokio", "migrate", "macros"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+tempfile = "3"
+assert_cmd = "2"
+sha2 = "0.10"
+chacha20poly1305 = "0.10"
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+windows-sys = { version = "0.61", features = ["Win32_Security_Credentials", "Win32_Foundation"] }
+
+# Ver https://tauri.app/concept/size/#cargo-configuration
+# Builds de desenvolvimento menores (D-031): só tabelas de linha no nosso código (backtraces
+# com arquivo e linha) e nenhuma informação de depuração nas dependências.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true

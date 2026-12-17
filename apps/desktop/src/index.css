@@ -1,0 +1,287 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+
+@custom-variant dark (&:is([data-theme="dark"] *));
+
+/*
+ * Tokens do design (canvas "AxChemy Asset Pipeline").
+ * Escuro é o padrão; `data-theme="light"` no <html> troca os valores (spec 010, D-043).
+ */
+@theme inline {
+  --font-sans: "Inter Variable", "Inter", system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+
+  /* shadcn */
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.2);
+  --radius-2xl: calc(var(--radius) * 1.8);
+
+  /* Cores do design: valores no bloco de tema abaixo (D-043). */
+  --color-ax-bg: var(--ax-bg);
+  --color-ax-sidebar: var(--ax-sidebar);
+  --color-ax-sidebar-line: var(--ax-sidebar-line);
+  --color-ax-card: var(--ax-card);
+  --color-ax-line: var(--ax-line);
+  --color-ax-row: var(--ax-row);
+  --color-ax-control: var(--ax-control);
+  --color-ax-control-hover: var(--ax-control-hover);
+  --color-ax-control-line: var(--ax-control-line);
+  --color-ax-hover: var(--ax-hover);
+  --color-ax-field: var(--ax-field);
+  --color-ax-text: var(--ax-text);
+  --color-ax-text-2: var(--ax-text-2);
+  --color-ax-text-code: var(--ax-text-code);
+  --color-ax-faint: var(--ax-faint);
+  --color-ax-accent: var(--ax-accent);
+  --color-ax-accent-hover: var(--ax-accent-hover);
+  --color-ax-accent-ink: var(--ax-accent-ink);
+  --color-ax-link: var(--ax-link);
+  --color-ax-link-hover: var(--ax-link-hover);
+  --color-ax-active: var(--ax-active);
+  --color-ax-selected: var(--ax-selected);
+  --color-ax-warn: var(--ax-warn);
+  --color-ax-warn-bg: var(--ax-warn-bg);
+  --color-ax-warn-line: var(--ax-warn-line);
+  --color-ax-warn-text: var(--ax-warn-text);
+  --color-pill-ok-bg: var(--pill-ok-bg);
+  --color-pill-ok: var(--pill-ok);
+  --color-pill-warn-bg: var(--pill-warn-bg);
+  --color-pill-warn: var(--pill-warn);
+  --color-pill-bad-bg: var(--pill-bad-bg);
+  --color-pill-bad: var(--pill-bad);
+  --color-pill-mut-bg: var(--pill-mut-bg);
+  --color-pill-mut: var(--pill-mut);
+  --color-pill-inf-bg: var(--pill-inf-bg);
+  --color-pill-inf: var(--pill-inf);
+}
+
+:root,
+[data-theme="dark"] {
+  --radius: 0.625rem;
+  --background: #0e1014;
+  --foreground: #e6e9ef;
+  --card: #161a21;
+  --card-foreground: #e6e9ef;
+  --popover: #161a21;
+  --popover-foreground: #e6e9ef;
+  --primary: #4fd1b5;
+  --primary-foreground: #06201a;
+  --secondary: #1b2029;
+  --secondary-foreground: #e6e9ef;
+  --muted: #1a1f27;
+  --muted-foreground: #a9b1bf;
+  --accent: #1a1f27;
+  --accent-foreground: #e6e9ef;
+  --destructive: #f7a193;
+  --border: #252b35;
+  --input: #2e3541;
+  --ring: #4fd1b5;
+  --sidebar: #12151b;
+  --sidebar-foreground: #a9b1bf;
+  --sidebar-primary: #4fd1b5;
+  --sidebar-primary-foreground: #06201a;
+  --sidebar-accent: #17302b;
+  --sidebar-accent-foreground: #7fe3cc;
+  --sidebar-border: #20252e;
+  --sidebar-ring: #4fd1b5;
+  color-scheme: dark;
+  --ax-bg: #0e1014;
+  --ax-sidebar: #12151b;
+  --ax-sidebar-line: #20252e;
+  --ax-card: #161a21;
+  --ax-line: #252b35;
+  --ax-row: #1f242d;
+  --ax-control: #1b2029;
+  --ax-control-hover: #222833;
+  --ax-control-line: #2e3541;
+  --ax-hover: #1a1f27;
+  --ax-field: #0f1217;
+  --ax-text: #e6e9ef;
+  --ax-text-2: #a9b1bf;
+  --ax-text-code: #c9cfd9;
+  --ax-faint: #8c95a4;
+  --ax-accent: #4fd1b5;
+  --ax-accent-hover: #6bddc4;
+  --ax-accent-ink: #06201a;
+  --ax-link: #7fe3cc;
+  --ax-link-hover: #b5f2e3;
+  --ax-active: #17302b;
+  --ax-selected: #14221f;
+  --ax-warn: #f4c064;
+  --ax-warn-bg: #1e1a10;
+  --ax-warn-line: #5a4718;
+  --ax-warn-text: #e6d3a6;
+  --pill-ok-bg: #12352f;
+  --pill-ok: #72e2c8;
+  --pill-warn-bg: #3a2e12;
+  --pill-warn: #f4c064;
+  --pill-bad-bg: #3d1d1a;
+  --pill-bad: #f7a193;
+  --pill-mut-bg: #232833;
+  --pill-mut: #aeb6c3;
+  --pill-inf-bg: #18264a;
+  --pill-inf: #9dbbff;
+  --ax-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9b1bf' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+/* Tema claro (spec 010, D-043): mesmas variáveis, outros valores. */
+[data-theme="light"] {
+  --background: #f4f5f8;
+  --foreground: #141820;
+  --card: #ffffff;
+  --card-foreground: #141820;
+  --popover: #ffffff;
+  --popover-foreground: #141820;
+  --primary: #0b8a72;
+  --primary-foreground: #ffffff;
+  --secondary: #eef0f4;
+  --secondary-foreground: #141820;
+  --muted: #eef1f5;
+  --muted-foreground: #485160;
+  --accent: #eef1f5;
+  --accent-foreground: #141820;
+  --destructive: #b02e1c;
+  --border: #dde2e9;
+  --input: #c9d0da;
+  --ring: #0b8a72;
+  --sidebar: #eceef2;
+  --sidebar-foreground: #485160;
+  --sidebar-primary: #0b8a72;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #d6f1ea;
+  --sidebar-accent-foreground: #08765f;
+  --sidebar-border: #dce0e7;
+  --sidebar-ring: #0b8a72;
+  color-scheme: light;
+  --ax-bg: #f4f5f8;
+  --ax-sidebar: #eceef2;
+  --ax-sidebar-line: #dce0e7;
+  --ax-card: #ffffff;
+  --ax-line: #dde2e9;
+  --ax-row: #eef1f5;
+  --ax-control: #eef0f4;
+  --ax-control-hover: #e3e7ed;
+  --ax-control-line: #c9d0da;
+  --ax-hover: #eef1f5;
+  --ax-field: #ffffff;
+  --ax-text: #141820;
+  --ax-text-2: #485160;
+  --ax-text-code: #28303b;
+  --ax-faint: #667080;
+  --ax-accent: #0b8a72;
+  --ax-accent-hover: #097862;
+  --ax-accent-ink: #ffffff;
+  --ax-link: #08765f;
+  --ax-link-hover: #055a48;
+  --ax-active: #d6f1ea;
+  --ax-selected: #e6f6f2;
+  --ax-warn: #9a6700;
+  --ax-warn-bg: #fff6df;
+  --ax-warn-line: #ecd08a;
+  --ax-warn-text: #5f4300;
+  --pill-ok-bg: #d6f1ea;
+  --pill-ok: #08654f;
+  --pill-warn-bg: #fbefcf;
+  --pill-warn: #835800;
+  --pill-bad-bg: #fde3df;
+  --pill-bad: #b02e1c;
+  --pill-mut-bg: #e7eaf0;
+  --pill-mut: #485160;
+  --pill-inf-bg: #e0e8ff;
+  --pill-inf: #2c52c0;
+  --ax-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23485160' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    margin: 0;
+  }
+  a {
+    color: var(--color-ax-link);
+  }
+  a:hover {
+    color: var(--color-ax-link-hover);
+  }
+  /* Selects: seta própria com o mesmo respiro do texto (spec 010). */
+  select {
+    appearance: none;
+    padding-right: 2.25rem !important;
+    background-image: var(--ax-chevron);
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 16px 16px;
+  }
+  select::-ms-expand {
+    display: none;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* Rótulo em caixa alta usado em todo o design */
+  .ax-label {
+    @apply text-xs font-semibold uppercase tracking-[0.06em] text-ax-faint;
+  }
+}
+
+/* Barra indeterminada (painel de atividade e linha de carregamento, B-008). */
+@keyframes ax-indeterminate {
+  from {
+    left: -35%;
+  }
+  to {
+    left: 100%;
+  }
+}
+.ax-indeterminate {
+  animation: ax-indeterminate 1.3s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax-indeterminate {
+    animation-duration: 4s;
+  }
+}

@@ -1,0 +1,29 @@
+# Normaliza tudo como texto LF (UTF-8 sem BOM)
+* text=auto eol=lf
+
+*.rs     text eol=lf
+*.toml   text eol=lf
+*.ts     text eol=lf
+*.tsx    text eol=lf
+*.js     text eol=lf
+*.json   text eol=lf
+*.css    text eol=lf
+*.html   text eol=lf
+*.md     text eol=lf
+*.py     text eol=lf
+*.yml    text eol=lf
+*.yaml   text eol=lf
+*.sh     text eol=lf
+*.ps1    text eol=crlf
+*.bat    text eol=crlf
+*.cmd    text eol=crlf
+
+# Binários
+*.png  binary
+*.jpg  binary
+*.ico  binary
+*.icns binary
+*.woff binary
+*.woff2 binary
+*.uasset binary
+*.umap binary

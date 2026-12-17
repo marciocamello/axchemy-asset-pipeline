@@ -1,0 +1,28 @@
+[package]
+name = "axp-core"
+description = "Núcleo do AxChemy Asset Pipeline: projetos, backends LFS, remotes e backups"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+time.workspace = true
+dirs.workspace = true
+sqlx.workspace = true
+sha2.workspace = true
+chacha20poly1305.workspace = true
+pbkdf2.workspace = true
+tokio = { workspace = true, features = ["rt"] }
+zip.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

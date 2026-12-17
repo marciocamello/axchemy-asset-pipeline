@@ -1,0 +1,38 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Remove passwords, tokens and private paths from anything you paste.
+        Security problems go to the private report (see SECURITY.md), not here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. axp ...
+        2. ...
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Settings → "Copy today's log", or the operation log from the Activity panel. Secrets are already redacted, but check anyway.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+  - type: input
+    id: env
+    attributes:
+      label: Windows, git, git-lfs, rclone and restic versions
+      description: The output of `axp tools` is enough.
