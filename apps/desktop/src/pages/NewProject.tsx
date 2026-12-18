@@ -58,6 +58,8 @@ function exampleInspection(path: string): FolderInspection {
   const name = path.split(/[\\/]/).filter(Boolean).pop() ?? "Projeto";
   return {
     path,
+    kind: "unreal",
+    name,
     uproject: { file_name: `${name}.uproject`, name, engine: "5.4" },
     suggested_id: "meujogo",
     git_repo: true,
@@ -74,6 +76,7 @@ function exampleCommand(input: NewProject) {
   if (input.name) cmd += ` --name ${q(input.name)}`;
   if (input.remote) cmd += ` --remote ${q(input.remote)}`;
   if (input.branch && input.branch !== "main") cmd += ` --branch ${input.branch}`;
+  if (input.kind) cmd += ` --kind ${input.kind}`;
   return cmd;
 }
 
@@ -96,7 +99,7 @@ export function NewProjectPage() {
   const [lfs, setLfs] = useState<LfsChoice>({ backend: null, repo: null, fromLocal: false });
   const backend = lfs.backend ?? "";
   const chosenBackend = backends.find((b) => b.id === backend) ?? null;
-  const lfsRepo = lfs.repo ?? suggestRepo(form.name || inspection?.uproject.name || form.id);
+  const lfsRepo = lfs.repo ?? suggestRepo(form.name || inspection?.name || form.id);
   const lfsErr = chosenBackend ? repoProblem(chosenBackend, lfsRepo) : null;
 
   if (!data) return <LoadingBlock error={wizardError} />;
@@ -106,7 +109,7 @@ export function NewProjectPage() {
     id: form.id,
     path: inspection?.path ?? path,
     name:
-      form.name.trim() && form.name.trim() !== inspection?.uproject.name ? form.name.trim() : null,
+      form.name.trim() && form.name.trim() !== inspection?.name ? form.name.trim() : null,
     remote: form.remote.trim() ? normalizeRemote(form.remote) : null,
     branch: form.branch.trim() || null,
   };
@@ -138,7 +141,7 @@ export function NewProjectPage() {
       setForm((f) => ({
         ...f,
         id: f.id || result.suggested_id,
-        name: f.name || result.uproject.name,
+        name: f.name || result.name,
         // Pasta que já é repositório Git: usa o remoto `origin` e a branch padrão dele
         // (não a do checkout de agora, que pode ser uma branch de trabalho).
         remote: f.remote || result.git_remote || "",
@@ -286,7 +289,7 @@ export function NewProjectPage() {
               choice={lfs}
               setChoice={setLfs}
               projectId={form.id}
-              projectName={form.name || inspection?.uproject.name || form.id}
+              projectName={form.name || inspection?.name || form.id}
             />
           ) : step === last ? (
             <ReviewStep
@@ -434,7 +437,7 @@ function OriginStep({
         label={t("Origem")}
         title={t("De onde vem o projeto?")}
         text={t(
-          "Escolha a pasta do projeto Unreal (a que tem o arquivo .uproject). O app lê o .uproject e, se a pasta já for um repositório Git, o remoto e a branch. Nada é alterado na pasta.",
+          "Escolha a pasta do projeto: a raiz de qualquer repositório Git, ou a pasta de um projeto Unreal (a que tem o arquivo .uproject). O app lê o remoto e a branch do Git e, no Unreal, o .uproject. Nada é alterado na pasta.",
         )}
       />
       <Field
@@ -465,16 +468,25 @@ function OriginStep({
         <div className="grid grid-cols-1 gap-4 rounded-[10px] border border-ax-line bg-ax-field p-4 sm:grid-cols-3">
           <div>
             <Label>{t("Projeto")}</Label>
-            <div className="mt-1 font-semibold">{inspection.uproject.name}</div>
+            <div className="mt-1 font-semibold">{inspection.name}</div>
           </div>
           <div>
-            <Label>{t("Arquivo")}</Label>
-            <div className="mt-1 font-mono text-[13px]">{inspection.uproject.file_name}</div>
+            <Label>{t("Tipo")}</Label>
+            <div className="mt-1">
+              {inspection.kind === "unreal" ? t("Projeto Unreal") : t("Repositório Git (genérico)")}
+            </div>
           </div>
-          <div>
-            <Label>Engine</Label>
-            <div className="mt-1">{engineLabel(inspection.uproject.engine)}</div>
-          </div>
+          {inspection.uproject ? (
+            <div>
+              <Label>Engine</Label>
+              <div className="mt-1">
+                {engineLabel(inspection.uproject.engine)}
+                <span className="ml-2 font-mono text-[12px] text-ax-faint">{inspection.uproject.file_name}</span>
+              </div>
+            </div>
+          ) : (
+            <div />
+          )}
           <div className="sm:col-span-3">
             <Label>Git</Label>
             <div className="mt-1 text-[13px] [overflow-wrap:anywhere]">
@@ -582,7 +594,7 @@ function CodeStep({
             mono={false}
             optional
             placeholder={t("Meu Jogo")}
-            hint={t("Só para exibir no app. Em branco, usa o nome do .uproject.")}
+            hint={t("Só para exibir no app. Em branco, usa o nome do .uproject ou da pasta.")}
           />
           <Field
             id="premote"
@@ -921,9 +933,9 @@ function ReviewStep({
   });
   const rows: [string, string][] = [
     [t("Id"), input.id],
-    [t("Nome"), input.name ?? inspection?.uproject.name ?? ""],
+    [t("Nome"), input.name ?? inspection?.name ?? ""],
     [t("Pasta"), input.path],
-    [t("Engine"), engineLabel(inspection?.uproject.engine)],
+    [t("Tipo"), inspection?.kind === "generic" ? t("Repositório Git (genérico)") : engineLabel(inspection?.uproject?.engine)],
     [
       t("Remoto Git"),
       input.remote ? `${input.remote} (${providerLabel(input.remote)})` : t("nenhum por enquanto"),

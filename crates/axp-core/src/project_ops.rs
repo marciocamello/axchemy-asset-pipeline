@@ -759,7 +759,8 @@ mod tests {
             id: "jogo".into(),
             name: "Jogo".into(),
             path: path.to_path_buf(),
-            uproject: "Jogo.uproject".into(),
+            kind: crate::project::ProjectKind::Unreal,
+            uproject: Some("Jogo.uproject".into()),
             engine: None,
             code: CodeRepo {
                 remote: Some("git@git.exemplo.com:time/jogo.git".into()),

@@ -16,7 +16,7 @@ use crate::home::Home;
 use crate::project::Project;
 use crate::remote::RemoteSettings;
 
-pub const CONFIG_VERSION: u32 = 8;
+pub const CONFIG_VERSION: u32 = 9;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Config {
@@ -113,6 +113,13 @@ pub fn load(home: &Home) -> Result<Config> {
             }
         }
     }
+    // Up to v8 every project was an Unreal project; from v9 on the kind is explicit (D-049).
+    // A project with a `.uproject` is always Unreal.
+    for p in &mut config.projects {
+        if p.uproject.is_some() {
+            p.kind = crate::project::ProjectKind::Unreal;
+        }
+    }
     // Versões antigas só ganharam campos novos com padrão; passam a valer como a atual.
     config.version = CONFIG_VERSION;
     Ok(config)
@@ -194,10 +201,12 @@ mod tests {
         assert_eq!(c.version, CONFIG_VERSION);
         assert_eq!(c.projects.len(), 1);
         assert!(c.projects[0].lfs.is_none());
+        assert_eq!(c.projects[0].kind, crate::project::ProjectKind::Unreal);
         assert!(c.backends.is_empty());
         save(&home, &c).unwrap();
         let text = std::fs::read_to_string(home.config_path()).unwrap();
-        assert!(text.contains("\"version\": 8"), "{text}");
+        assert!(text.contains("\"version\": 9"), "{text}");
+        assert!(text.contains("\"kind\": \"unreal\""), "{text}");
         assert!(text.contains("\"backends\": []"), "{text}");
         assert!(text.contains("\"remotes\": []"), "{text}");
         assert!(text.contains("\"repos\": []"), "{text}");

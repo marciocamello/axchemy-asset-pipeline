@@ -12,7 +12,7 @@ use axp_core::backup::{NewJob, NewRepo};
 use axp_core::lfs::{LfsStatus, MigrationPlan, TestResult};
 use axp_core::portable::{ExportOptions, Exported, ImportOptions, ImportPreview, Imported};
 use axp_core::progress::{Op, OpEvent, Sink, scope};
-use axp_core::project::{self, NewProject, Project};
+use axp_core::project::{self, NewProject, Project, ProjectKind};
 use axp_core::project_ops::{IntegrityReport, SyncOutcome, SyncPlan, VersionRestore};
 use axp_core::rclone::{RcloneRunner, RemoteView};
 use axp_core::remote::{self, NewRemote};
@@ -127,8 +127,12 @@ fn project_get(ws: State<'_, Workspace>, id: String) -> CmdResult<Project> {
 
 /// Passo Origem do wizard: lê o `.uproject` da pasta escolhida.
 #[tauri::command]
-fn folder_inspect(ws: State<'_, Workspace>, path: PathBuf) -> CmdResult<FolderInspection> {
-    ws.inspect_folder(&path).map_err(err)
+fn folder_inspect(
+    ws: State<'_, Workspace>,
+    path: PathBuf,
+    kind: Option<ProjectKind>,
+) -> CmdResult<FolderInspection> {
+    ws.inspect_folder_as(&path, kind).map_err(err)
 }
 
 /// O comando `axp` que o wizard vai executar, para mostrar na Revisão.

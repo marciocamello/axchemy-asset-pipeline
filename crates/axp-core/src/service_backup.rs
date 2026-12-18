@@ -1287,7 +1287,8 @@ pub(crate) mod tests {
             id: "demo".into(),
             name: "Demo".into(),
             path: proj.clone(),
-            uproject: "Demo.uproject".into(),
+            kind: crate::project::ProjectKind::Unreal,
+            uproject: Some("Demo.uproject".into()),
             engine: None,
             code: CodeRepo {
                 remote: None,

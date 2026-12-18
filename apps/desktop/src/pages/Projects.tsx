@@ -42,10 +42,10 @@ export function ProjectsIndexPage() {
         <PageHeader label={t("Projetos")} title={t("Nenhum projeto ainda")} />
         <Panel className="flex flex-col gap-3 px-6 py-5">
           <div className="text-sm text-ax-text-2">
-            {t("Registre a pasta de um projeto Unreal pelo assistente ou pela CLI:")}
+            {t("Registre a pasta de um repositório Git ou de um projeto Unreal pelo assistente ou pela CLI:")}
           </div>
           <CodeBlock>
-            axp project create &lt;id&gt; --path &lt;{t("pasta do projeto Unreal")}&gt;
+            axp project create &lt;id&gt; --path &lt;{t("pasta do projeto")}&gt;
           </CodeBlock>
           <Button asChild className="self-start">
             <Link to="/novo">{t("+ Novo projeto")}</Link>

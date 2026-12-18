@@ -102,12 +102,17 @@ export function engineLabel(engine?: string | null) {
   return /^\d/.test(engine) ? `Unreal ${engine}` : t("Unreal (build local)");
 }
 
+/** Rótulo do tipo do projeto: "Git" para genérico, a versão da engine para Unreal. */
+export function kindLabel(p: { kind?: "generic" | "unreal"; engine?: string | null }) {
+  return p.kind === "generic" ? t("Repositório Git") : engineLabel(p.engine);
+}
+
 export function toSummary(p: CoreProject, backends: BackendView[] = []): ProjectSummary {
   const b = p.lfs ? backends.find((x) => x.id === p.lfs?.backend) : undefined;
   return {
     id: p.id,
     name: p.name,
-    engine: engineLabel(p.engine),
+    engine: kindLabel(p),
     repo: p.code.remote ? shortRemote(p.code.remote) : t("sem remoto Git"),
     lfsBackend: b ? b.name : p.lfs ? p.lfs.backend : t("Não configurado"),
     lfsDetail: b
@@ -236,14 +241,16 @@ export function toDetail(
   return {
     id: p.id,
     name: p.name,
-    subtitle: t("Projeto {engine}", { engine: engineLabel(p.engine) }),
+    subtitle: p.kind === "generic" ? t("Repositório Git + LFS") : t("Projeto {engine}", { engine: engineLabel(p.engine) }),
     path: p.path,
     cards: [
       {
         label: t("Código"),
         title: p.code.remote ? `Git · ${providerLabel(p.code.remote)}` : t("Sem remoto Git"),
         mono: p.code.remote ?? t("Informe a URL do remoto ao registrar o projeto"),
-        detail: `${t("branch {name}", { name: p.code.branch })} · ${p.uproject}`,
+        detail: p.uproject
+          ? `${t("branch {name}", { name: p.code.branch })} · ${p.uproject}`
+          : t("branch {name}", { name: p.code.branch }),
       },
       lfsCard(st, backends),
       backupCard(p.id, jobs),

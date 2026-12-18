@@ -17,9 +17,9 @@ use crate::error::{Error, Result};
 use crate::git::GitRunner;
 use crate::home::{Home, HomeInfo};
 use crate::lfs::{self, LfsStatus, MigrationOutcome, MigrationPlan, PlanAction, TestResult};
-use crate::project::{self, LfsBinding, NewProject, Project};
+use crate::project::{self, LfsBinding, NewProject, Project, ProjectKind};
 use crate::rclone::RcloneRunner;
-use crate::unreal::{self, UprojectInfo};
+use crate::unreal::UprojectInfo;
 
 /// Hora atual em UTC, RFC 3339.
 pub fn now() -> String {
@@ -51,7 +51,13 @@ pub struct Removed {
 #[derive(Debug, Clone, Serialize)]
 pub struct FolderInspection {
     pub path: std::path::PathBuf,
-    pub uproject: UprojectInfo,
+    /// Detected kind (B-011): `unreal` when the folder has a `.uproject`, otherwise `generic`.
+    pub kind: ProjectKind,
+    /// Display name suggested: the `.uproject` name or the folder name.
+    pub name: String,
+    /// The `.uproject` read from the folder (Unreal projects only).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub uproject: Option<UprojectInfo>,
     pub suggested_id: String,
     /// Id do projeto que já usa esta pasta, se houver.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -235,9 +241,18 @@ impl Workspace {
         project::get(&c, id).cloned()
     }
 
+    /// Wizard, Source step. `kind` forces a kind; `None` detects it.
     pub fn inspect_folder(&self, path: &Path) -> Result<FolderInspection> {
+        self.inspect_folder_as(path, None)
+    }
+
+    pub fn inspect_folder_as(
+        &self,
+        path: &Path,
+        kind: Option<ProjectKind>,
+    ) -> Result<FolderInspection> {
         let path = project::absolute(path)?;
-        let info = unreal::inspect(&path)?;
+        let info = project::detect(&path, kind)?;
         let c = config::load(&self.home)?;
         // Só lê: raiz do repositório, remoto `origin` e branch atual (nada é alterado).
         let git_repo = self
@@ -279,7 +294,9 @@ impl Workspace {
         Ok(FolderInspection {
             registered_as: project::find_by_path(&c, &path).map(|p| p.id.clone()),
             suggested_id: project::suggest_id(&info.name),
-            uproject: info,
+            kind: info.kind,
+            name: info.name,
+            uproject: info.uproject,
             path,
             git_repo,
             git_remote,
@@ -745,7 +762,8 @@ mod tests {
             })
             .await
             .unwrap_err();
-        assert_eq!(err.code(), "no_uproject");
+        // No .uproject and no Git: not a project (B-011).
+        assert_eq!(err.code(), "not_a_git_repo");
         assert!(!home.config_path().exists());
         assert!(!home.db_path().exists());
     }

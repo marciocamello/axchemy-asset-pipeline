@@ -62,8 +62,10 @@ export const newProject: Record<string, string> = {
 
   // Passo Origem
   "De onde vem o projeto?": "Where does the project come from?",
-  "Escolha a pasta do projeto Unreal (a que tem o arquivo .uproject). O app lê o .uproject e, se a pasta já for um repositório Git, o remoto e a branch. Nada é alterado na pasta.":
-    "Choose the Unreal project folder (the one with the .uproject file). The app reads the .uproject and, if the folder is already a Git repository, the remote and branch. Nothing in the folder is changed.",
+  "Escolha a pasta do projeto: a raiz de qualquer repositório Git, ou a pasta de um projeto Unreal (a que tem o arquivo .uproject). O app lê o remoto e a branch do Git e, no Unreal, o .uproject. Nada é alterado na pasta.":
+    "Choose the project folder: the root of any Git repository, or an Unreal project folder (the one with the .uproject file). The app reads the Git remote and branch and, for Unreal, the .uproject. Nothing in the folder is changed.",
+  "Projeto Unreal": "Unreal project",
+  "Repositório Git (genérico)": "Git repository (generic)",
   "Pasta do projeto": "Project folder",
   "Cole o caminho e tecle Enter, ou use Escolher pasta…":
     "Paste the path and press Enter, or use Choose folder…",
@@ -95,8 +97,8 @@ export const newProject: Record<string, string> = {
     "Use lowercase letters, digits and “-”, starting with a letter (up to 40). E.g.: my-game",
   "Nome de exibição": "Display name",
   "Meu Jogo": "My Game",
-  "Só para exibir no app. Em branco, usa o nome do .uproject.":
-    "Only shown in the app. If blank, the .uproject name is used.",
+  "Só para exibir no app. Em branco, usa o nome do .uproject ou da pasta.":
+    "Only shown in the app. If blank, the .uproject or folder name is used.",
   "URL do remoto Git": "Git remote URL",
   "Lido do origin da pasta": "Read from the folder's origin",
   "Servidor: {servidor}": "Server: {servidor}",

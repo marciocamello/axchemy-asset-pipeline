@@ -9,7 +9,7 @@ use std::process::ExitCode;
 
 use axp_core::backend::NewBackend;
 use axp_core::lfs::{PlanAction, Source, TestStatus};
-use axp_core::project::NewProject;
+use axp_core::project::{NewProject, ProjectKind};
 use axp_core::{ErrorInfo, Home, Workspace};
 use clap::{Parser, Subcommand};
 use serde::Serialize;
@@ -182,6 +182,10 @@ enum ProjectCmd {
         /// Branch principal (padrão: main)
         #[arg(long)]
         branch: Option<String>,
+        /// Kind of project: generic (any Git repository) or unreal (needs a .uproject).
+        /// Default: unreal when the folder has a .uproject, otherwise generic
+        #[arg(long, value_name = "KIND")]
+        kind: Option<ProjectKind>,
     },
     /// Lista os projetos registrados
     List,
@@ -499,6 +503,7 @@ async fn project(ws: &Workspace, cmd: ProjectCmd, json: bool) -> axp_core::Resul
             name,
             remote,
             branch,
+            kind,
         } => {
             let created = ws
                 .create_project(NewProject {
@@ -507,6 +512,7 @@ async fn project(ws: &Workspace, cmd: ProjectCmd, json: bool) -> axp_core::Resul
                     name,
                     remote,
                     branch,
+                    kind,
                 })
                 .await?;
             if json {
@@ -533,9 +539,10 @@ async fn project(ws: &Workspace, cmd: ProjectCmd, json: bool) -> axp_core::Resul
             } else {
                 for p in list {
                     println!(
-                        "{:<20} {:<28} {:<8} {}",
+                        "{:<20} {:<28} {:<8} {:<8} {}",
                         p.id,
                         p.name,
+                        p.kind.as_str(),
                         p.engine.as_deref().unwrap_or("-"),
                         p.path.display()
                     );
@@ -550,8 +557,11 @@ async fn project(ws: &Workspace, cmd: ProjectCmd, json: bool) -> axp_core::Resul
                 println!("id:       {}", p.id);
                 println!("nome:     {}", p.name);
                 println!("pasta:    {}", p.path.display());
-                println!("uproject: {}", p.uproject);
-                println!("engine:   {}", p.engine.as_deref().unwrap_or("-"));
+                println!("kind:     {}", p.kind.as_str());
+                if let Some(u) = &p.uproject {
+                    println!("uproject: {u}");
+                    println!("engine:   {}", p.engine.as_deref().unwrap_or("-"));
+                }
                 println!(
                     "código:   {} ({})",
                     p.code.remote.as_deref().unwrap_or("sem remoto Git"),
