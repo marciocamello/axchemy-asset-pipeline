@@ -1,0 +1,42 @@
+/* Starlight theme matched to the desktop app: dark, teal accent, Inter + JetBrains Mono. */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap");
+
+:root {
+  --sl-font: "Inter", system-ui, sans-serif;
+  --sl-font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --sl-content-width: 48rem;
+}
+
+:root[data-theme="dark"] {
+  --sl-color-accent-low: #10302a;
+  --sl-color-accent: #4fd1b5;
+  --sl-color-accent-high: #a6efdf;
+  --sl-color-white: #e6ecef;
+  --sl-color-gray-1: #c9d3d8;
+  --sl-color-gray-2: #a9b4bb;
+  --sl-color-gray-3: #8a969d;
+  --sl-color-gray-4: #5f6b72;
+  --sl-color-gray-5: #2a353d;
+  --sl-color-gray-6: #11171b;
+  --sl-color-black: #0b0f12;
+}
+
+:root[data-theme="light"] {
+  --sl-color-accent-low: #d3f5ec;
+  --sl-color-accent: #0f7a66;
+  --sl-color-accent-high: #0a4a3e;
+}
+
+h1, h2, h3, .site-title {
+  font-family: "Space Grotesk", var(--sl-font);
+  letter-spacing: -0.01em;
+}
+
+/* Current page in the sidebar: soft teal like the app, not a solid block. */
+.sidebar-content a[aria-current="page"],
+.sidebar-content a[aria-current="page"]:hover,
+.sidebar-content a[aria-current="page"]:focus {
+  background-color: var(--sl-color-accent-low);
+  color: var(--sl-color-accent-high);
+  border-radius: 0.4rem;
+}
