@@ -532,3 +532,47 @@ that points to the old one.
   be in either language.
 - Interface source strings stay in Portuguese (they are the `t()` keys); test names and test
   data stay as they are.
+
+## D-049 — Any Git repository is a project; Unreal is a kind (2026-12-18)
+
+- **Context**: registering a project required a `.uproject` (B-011), but nothing else in the
+  app depends on Unreal. For the public release the tool should serve any Git + LFS repository.
+- **Decision**: `Project.kind` is `generic` or `unreal`. A generic project is a folder at the root
+  of a Git repository (`.git` folder or worktree file). An Unreal project needs exactly one
+  `.uproject`, as before, and keeps `uproject` and `engine`. Without `--kind`, a folder with a
+  `.uproject` is Unreal and any other Git folder is generic; a folder with neither is refused
+  with `not_a_git_repo`. `config.json` goes to v9; any project with `uproject` is read as Unreal,
+  so old configs and old `.axpbackup` files keep working. The agent instructions
+  (`axp project agents`) name the binary types by kind.
+- **Consequence**: the wizard, `axp project create --kind`, `list` and `show` show the kind. The
+  `.gitattributes` rules per kind are still B-003.
+
+## D-050 — Core and CLI messages in English (2026-12-18)
+
+- **Context**: with the interface in English, errors and results from the core showed up in
+  Portuguese (B-010); the public release targets an international audience.
+- **Decision**: every human message from `axp-core` (errors, warnings, results, progress phases,
+  log lines), the `axp` CLI (help and output) and the titles of the app's operations is in
+  English. Numbers use a decimal point (`1.5 GB`). Error codes and stored identifiers do not
+  change: Restic tags (`camada:2`, `projeto:<id>`), the run origin `agendador`, activity actions,
+  migration step ids and JSON keys stay as they are, so old data still matches. Portuguese
+  weekday names are still accepted as input (`--days seg,qua`).
+- **Consequence**: in the Portuguese interface, messages that come from the core appear in
+  English. Translating them on screen by error code is left for later, if it is wanted.
+
+## D-051 — CI and releases on GitHub Actions (2026-12-18)
+
+- **Context**: v0.1.0 needs checks on every change and an installer people can download.
+- **Decision**: `ci.yml` runs on `windows-latest` for pull requests and pushes to `main`:
+  `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test --workspace` (with git-lfs from
+  the runner and rclone and restic from Chocolatey) and the frontend `typecheck`, `i18n:check` and
+  `build`. The Rust toolchain is pinned in the workflows (bumped on purpose). `release.yml`
+  runs on a `vX.Y.Z` tag: it checks that the tag matches the version in `Cargo.toml`,
+  `package.json` and `tauri.conf.json`, builds `axp.exe` and the app with
+  `tauri.release.json` (which adds `axp.exe` as an `externalBin`, installed next to the app where
+  the app already looks for it), and publishes the NSIS installer (per user, no admin), the MSI,
+  a zip with `axp.exe` and `SHA256SUMS.txt` as a **draft** release that the owner reviews and
+  publishes. A pull request that touches the release files runs it as a dry run. It never
+  replaces an existing release.
+- **Consequence**: installers are not signed yet (SmartScreen warns; ROADMAP). Releasing is
+  `git tag v0.1.0 && git push origin v0.1.0`, then publishing the draft.

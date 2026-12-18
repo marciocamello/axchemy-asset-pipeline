@@ -16,23 +16,18 @@ marked **(owner)** depend on a decision or action by the owner.
 
 ## v0.1.0
 
-- **Any Git + LFS repository** (B-011): today a project needs a `.uproject`. Accept any folder
-  with Git, with Unreal as an optional "kind" (engine, maps, `.gitattributes` rules). This is
-  what makes the tool useful for the community at large.
-- **CI on GitHub Actions** (Windows): `cargo fmt --check`, `cargo clippy -D warnings`,
-  `cargo test --workspace` (with git-lfs; rclone and restic installed through winget, or the
-  tests that depend on them marked), typecheck, `npm run i18n:check` and the frontend build.
-- **Release build and installer**: `tauri build` producing MSI/NSIS with `axp.exe` bundled,
-  a single version across the workspace, `package.json` and `tauri.conf.json`; publish to
-  GitHub Releases by tag (`v0.1.0`) with checksums.
+- **Any Git + LFS repository** (B-011): done in spec 011 (D-049). Per-kind `.gitattributes`
+  rules remain B-003.
+- **CI on GitHub Actions** (Windows): done in spec 011 (`.github/workflows/ci.yml`, D-051).
+- **Release build and installer**: done in spec 011 (`.github/workflows/release.yml`, D-051):
+  push the tag `v0.1.0`, then review and publish the draft release.
 - **Code signing** of the installer and of `axp.exe` (without it SmartScreen warns); evaluate
   an OV/EV certificate or Azure Trusted Signing. Until then, document the warning.
 - **Automatic updates** (Tauri updater plugin) with its own signing key, kept outside the
   repository.
 - **Screenshots and a short GIF** in the README (project, LFS migration, backups), made with
   example data.
-- **Core and CLI messages in English** (B-010). The CLI reference in English is done
-  (`docs/cli-reference.md`).
+- **Core and CLI messages in English** (B-010): done in spec 011 (D-050).
 - **First run**: check for git/git-lfs/rclone/restic with guided installation (already partly
   exists in Settings → Tools).
 - **GitHub templates**: labels (`bug`, `enhancement`, `good first issue`), Discussions,

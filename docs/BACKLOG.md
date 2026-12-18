@@ -97,15 +97,17 @@ Seen while going through every screen in both themes and languages. None of this
 - **Export from time to time**: option to export the configuration automatically (e.g. every
   week to `config-backups` or to a remote), along with the schedules.
 
-## B-010 — Core and CLI messages in English (2026-12-16)
+## B-010 — Core and CLI messages in English (2026-12-16) — done
 
 - **Problem**: with the interface in English, errors and warnings that come from the core (and
   the CLI output) appear in Portuguese, sometimes inside an English sentence.
 - **What to do**: error codes already exist (`ErrorInfo.code`); translate on screen by code with
   parameters, and give the CLI its own `--language`/setting.
 - **Target**: next language spec, if the owner wants it.
+- **Done** (2026-12-18, spec 011, D-050): core, CLI and operation titles in English; on-screen
+  translation by error code was left out.
 
-## B-011 — Any Git + LFS repository, not only Unreal (2026-12-17)
+## B-011 — Any Git + LFS repository, not only Unreal (2026-12-17) — done
 
 - **Problem**: the app is useful for any project with Git and LFS, but registering a project
   requires a `.uproject` (error `no_uproject`).
@@ -113,3 +115,4 @@ Seen while going through every screen in both themes and languages. None of this
   engine, `.uproject` and its own rules; wizard, CLI (`--kind generic|unreal`) and
   `config.json` migration.
 - **Target**: public v0.1.0 (`docs/ROADMAP.md`).
+- **Done** (2026-12-18, spec 011, D-049).

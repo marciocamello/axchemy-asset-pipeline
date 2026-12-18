@@ -2,15 +2,14 @@
 
 **English** · [Português](README.pt-BR.md)
 
-A desktop app and CLI (`axp`) for game projects that keep code in Git and big binary assets in
-Git LFS. It lets you point a project's LFS objects at a backend you control, check that every
+A desktop app and CLI (`axp`) for projects that keep code in Git and big binary assets in
+Git LFS: any Git repository, with extra support for Unreal Engine projects. It lets you point a project's LFS objects at a backend you control, check that every
 object is really there, and back everything up in three layers, without rewriting history and
 without deleting anything.
 
-> **Status: early (pre-0.1.0), Windows only.** Today a project is an Unreal Engine folder (it
-> needs a `.uproject`). Generic Git + LFS repositories are the first item on the
-> [roadmap](docs/ROADMAP.md). The interface is available in English and Portuguese; messages
-> from the core and the CLI are still in Portuguese.
+> **Status: early (0.1.0), Windows only.** A project is any folder at the root of a Git
+> repository; Unreal projects (with a `.uproject`) also get their engine version read. The
+> interface is available in English and Portuguese; the core and the CLI speak English.
 
 ## What it does
 
@@ -48,7 +47,10 @@ Start with the one-page [recipe: Git + Google Drive + Restic](docs/guides/recipe
   [restic](https://restic.net) (`winget install restic.restic`) for backups.
   `axp tools` tells you what is missing and how to install it.
 
-There is no installer yet; build from source (below).
+Download the installer (`-setup.exe` or `.msi`, both with the `axp` CLI) or the CLI zip from
+[GitHub Releases](https://github.com/marciocamello/axchemy-asset-pipeline/releases), and check
+it against `SHA256SUMS.txt`. The installer is not code-signed yet, so Windows SmartScreen warns
+on the first run (**More info → Run anyway**). Or build from source (below).
 
 ## Build from source
 

@@ -11,6 +11,20 @@ Record of what was delivered, by spec. Format inspired by
   exit", resuming from the Overview and Projects, and return to the right step with the newly
   created backend already selected (`docs/BACKLOG.md`, B-001).
 
+### Release v0.1.0 (spec 011, 2026-12-18)
+
+- **Any Git repository** (B-011, D-049): a project is any folder at the root of a Git
+  repository; Unreal is an optional kind detected from the `.uproject`.
+  `axp project create --kind generic|unreal`; `list` and `show` print the kind; the wizard shows
+  the detected kind. `config.json` v9 (older configs read as Unreal).
+- **English core and CLI** (B-010, D-050): errors, results, progress, logs, the CLI help and output
+  and the app's operation titles are in English; decimal point in sizes and times.
+- **CI** (D-051): Windows workflow with fmt, clippy, the whole test suite (with git-lfs, rclone and
+  restic) and the frontend checks, on every pull request.
+- **Releases** (D-051): a `vX.Y.Z` tag builds the NSIS and MSI installers (with `axp.exe`), a CLI
+  zip and `SHA256SUMS.txt` as a draft GitHub Release.
+- Clippy 1.100 lints fixed; `homepage` points to the website.
+
 ### Guides (2026-12-17)
 
 - `docs/guides/`: 14 step-by-step tutorials (app and CLI side by side) covering every flow the

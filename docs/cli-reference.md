@@ -52,7 +52,7 @@ state is exported to `<data folder>\config-backups`.
 ## Projects
 
 ```powershell
-axp project create <id> --path <folder> [--name <name>] [--remote <git url>] [--branch <branch>]
+axp project create <id> --path <folder> [--kind generic|unreal] [--name <name>] [--remote <git url>] [--branch <branch>]
 axp project list
 axp project show <id>
 axp project remove <id>                    # registration only; no file is deleted
@@ -65,7 +65,9 @@ axp project agents <id>                    # text for AGENTS.md
 ```
 
 `--remote` accepts any clone URL (`https://`, `ssh://`, `git@host:...`, `file://`); `owner/name`
-becomes a GitHub URL. Today the folder must contain a `.uproject`.
+becomes a GitHub URL. The folder is the root of a Git repository (`generic`) or an Unreal project
+with a `.uproject` (`unreal`, which also reads the engine version). Without `--kind`, a folder with
+a `.uproject` is Unreal and any other Git folder is generic.
 
 ## LFS backends
 

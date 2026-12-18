@@ -60,6 +60,6 @@ Once in a while, do what you would do after losing the PC:
 2. If the LFS store is gone, restore it from layer 2 to a new folder.
 3. Point the clone at it if the path differs:
    `git config lfs.url file:///Y:/Restored/LFSStore/MyGame.git`.
-4. `git lfs pull`, open the `.uproject` in Unreal, play a map.
+4. `git lfs pull` and open the project (for Unreal, open the `.uproject` and play a map).
 
 If that works, your backups work.
