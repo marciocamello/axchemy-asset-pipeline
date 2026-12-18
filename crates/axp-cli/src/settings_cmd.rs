@@ -8,27 +8,27 @@ use crate::print_json;
 
 #[derive(Debug, Subcommand)]
 pub enum SettingsCmd {
-    /// Mostra pasta de dados, cofre das senhas, agendador e axp.exe das tarefas
+    /// Shows the data folder, password vault, scheduler and the tasks' axp.exe
     Show,
-    /// Muda os ajustes (auto = volta ao automático)
+    /// Changes the settings (auto = back to automatic)
     Set {
-        /// Onde ficam as senhas: windows (Gerenciador de Credenciais), file (secrets.json na
-        /// pasta de dados) ou auto
+        /// Where the passwords are kept: windows (Credential Manager), file (secrets.json in the
+        /// data folder) or auto
         #[arg(long, value_name = "MODO")]
         secrets: Option<String>,
-        /// Agendador: windows (Agendador de Tarefas), folder (só arquivos, para testes) ou auto
+        /// Scheduler: windows (Task Scheduler), folder (files only, for tests) or auto
         #[arg(long, value_name = "MODO")]
         scheduler: Option<String>,
-        /// Caminho completo do axp.exe que as tarefas chamam, ou auto
-        #[arg(long, value_name = "CAMINHO")]
+        /// Full path of the axp.exe the tasks call, or auto
+        #[arg(long, value_name = "PATH")]
         axp: Option<String>,
-        /// Modo de depuração dos logs (saída inteira dos comandos e GIT_TRACE): on ou off
+        /// Debug mode for the logs (full command output and GIT_TRACE): on or off
         #[arg(long, value_name = "on|off", value_parser = ["on", "off"])]
         debug: Option<String>,
-        /// Tema do app: dark, light ou system (segue o Windows)
+        /// App theme: dark, light or system (follows Windows)
         #[arg(long, value_name = "TEMA", value_parser = ["dark", "light", "system"])]
         theme: Option<String>,
-        /// Idioma do app: pt-BR ou en
+        /// App language: pt-BR or en
         #[arg(long, value_name = "IDIOMA", value_parser = ["pt-BR", "en"])]
         language: Option<String>,
     },
@@ -46,21 +46,21 @@ pub fn print_settings(v: &SettingsView, json: bool) {
         print_json(v);
         return;
     }
-    let auto = |c: bool| if c { "" } else { " (automático)" };
+    let auto = |c: bool| if c { "" } else { " (automatic)" };
     println!(
-        "pasta de dados: {} ({}{})",
+        "data folder: {} ({}{})",
         v.home.root.display(),
         v.home.source.as_str(),
         if v.dev { ", desenvolvimento" } else { "" }
     );
     println!(
-        "senhas:         {}{} · {}",
+        "passwords:      {}{} · {}",
         mode(&v.secrets.effective),
         auto(v.secrets.configured.is_some()),
         v.secrets.label
     );
     println!(
-        "agendador:      {}{} · {}",
+        "scheduler:      {}{} · {}",
         mode(&v.scheduler.effective),
         auto(v.scheduler.configured.is_some()),
         v.scheduler.label
@@ -69,19 +69,15 @@ pub fn print_settings(v: &SettingsView, json: bool) {
         "axp.exe:        {}{}{}",
         v.axp.effective.display(),
         auto(v.axp.configured.is_some()),
-        if v.axp.found {
-            ""
-        } else {
-            " (não encontrado)"
-        }
+        if v.axp.found { "" } else { " (not found)" }
     );
     println!(
-        "depuração:      {} · logs em {}",
-        if v.debug { "ligada" } else { "desligada" },
+        "debug:          {} · logs at {}",
+        if v.debug { "on" } else { "off" },
         v.logs_dir.display()
     );
     println!(
-        "aparência:      tema {} · idioma {}",
+        "appearance:     theme {} · language {}",
         mode(&v.theme),
         mode(&v.language)
     );

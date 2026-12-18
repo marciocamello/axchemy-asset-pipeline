@@ -179,7 +179,7 @@ pub(crate) async fn blocking<T: Send + 'static>(
     let op = crate::progress::current();
     tokio::task::spawn_blocking(move || crate::progress::with_op(op, f))
         .await
-        .map_err(|e| Error::io("tarefa", std::io::Error::other(e.to_string())))?
+        .map_err(|e| Error::io("task", std::io::Error::other(e.to_string())))?
 }
 
 impl Workspace {
@@ -226,7 +226,7 @@ impl Workspace {
         MachineInfo {
             name: machine_name
                 .filter(|s| !s.is_empty())
-                .unwrap_or_else(|| "Este PC".into()),
+                .unwrap_or_else(|| "This PC".into()),
             home: HomeInfo::from(&self.home),
             version: crate::VERSION,
         }
@@ -357,7 +357,7 @@ impl Workspace {
                 NewActivity {
                     status: ActivityStatus::Info,
                     action: "project remove".into(),
-                    detail: format!("{} · registro removido, arquivos intactos", project.name),
+                    detail: format!("{} · registration removed, files untouched", project.name),
                     cli: cli.clone(),
                 },
                 &now(),
@@ -401,7 +401,7 @@ impl Workspace {
                 }
                 None => {
                     return Err(Error::InvalidBackend(
-                        "--init só vale para store local".into(),
+                        "--init only applies to a local store".into(),
                     ));
                 }
             }
@@ -438,7 +438,10 @@ impl Workspace {
                 NewActivity {
                     status: ActivityStatus::Info,
                     action: "lfs backend remove".into(),
-                    detail: format!("{} · cadastro removido, objetos no store intactos", b.name),
+                    detail: format!(
+                        "{} · removed from the list, objects in the store untouched",
+                        b.name
+                    ),
                     cli: cli.clone(),
                 },
                 &now(),
@@ -462,7 +465,7 @@ impl Workspace {
             (BackendKind::Local, Some(store)) => lfs::test_local(&git, &store),
             (BackendKind::Local, None) => Ok(TestResult {
                 status: lfs::TestStatus::Error,
-                message: format!("URL de store local inválida: {}", b.url),
+                message: format!("invalid local store URL: {}", b.url),
             }),
             // Compartilhado: testa o servidor com um repositório de exemplo.
             _ => lfs::test_http(&git, &tmp, &b.url.replace(backend::REPO, "axp-teste")),
@@ -604,7 +607,7 @@ impl Workspace {
                         status: ActivityStatus::Error,
                         action: "lfs use".into(),
                         detail: format!(
-                            "{} → {} · .lfsconfig não gravado: {} objetos não estão na pasta nem no destino",
+                            "{} → {} · .lfsconfig not written: {} objects are neither in the folder nor at the destination",
                             p.name,
                             b.name,
                             outcome.missing.len()
@@ -637,10 +640,10 @@ impl Workspace {
 
         let plan = &outcome.plan;
         let detail = match plan.action {
-            PlanAction::Nothing => format!("{} já usa {}", p.name, b.name),
-            PlanAction::WriteConfig => format!("{} → {} · .lfsconfig gravado", p.name, b.name),
+            PlanAction::Nothing => format!("{} already uses {}", p.name, b.name),
+            PlanAction::WriteConfig => format!("{} → {} · .lfsconfig written", p.name, b.name),
             PlanAction::Migrate => format!(
-                "{} → {} · {} objetos migrados e conferidos por SHA-256",
+                "{} → {} · {} objects migrated and verified by SHA-256",
                 p.name, b.name, plan.objects
             ),
         };
@@ -649,7 +652,7 @@ impl Workspace {
             vec![
                 format!("git -C \"{dir}\" add .lfsconfig"),
                 format!(
-                    "git -C \"{dir}\" commit -m \"LFS: usa o backend {backend_id}\" -- .lfsconfig"
+                    "git -C \"{dir}\" commit -m \"LFS: use the {backend_id} backend\" -- .lfsconfig"
                 ),
             ]
         } else {
@@ -697,7 +700,7 @@ impl Workspace {
         .await;
         result
             .err()
-            .map(|e| format!("ação concluída, mas o histórico falhou: {e}"))
+            .map(|e| format!("action done, but the history failed: {e}"))
     }
 }
 

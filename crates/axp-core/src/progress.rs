@@ -156,8 +156,8 @@ pub fn app_log(home_root: &Path, lines: &[(String, String)]) -> std::io::Result<
     ));
     for (level, line) in lines {
         let tag = match level.as_str() {
-            "warn" => "AVISO ",
-            "error" => "ERRO ",
+            "warn" => "WARN ",
+            "error" => "ERROR ",
             "debug" => "DEBUG ",
             _ => "",
         };
@@ -296,7 +296,7 @@ impl Op {
     fn emit(&self, kind: EventKind, line: Option<String>, level: Option<Level>, ok: Option<bool>) {
         let Some(sink) = &self.0.sink else { return };
         let ev = {
-            let s = self.0.state.lock().expect("estado da operação");
+            let s = self.0.state.lock().expect("operation state");
             OpEvent {
                 id: self.0.id.clone(),
                 title: self.0.title.clone(),
@@ -320,7 +320,7 @@ impl Op {
     /// Começa uma fase. `total`/`bytes_total` 0 = sem total conhecido.
     pub fn phase(&self, key: &str, label: &str, total: u64, bytes_total: u64) {
         {
-            let mut s = self.0.state.lock().expect("estado da operação");
+            let mut s = self.0.state.lock().expect("operation state");
             s.phase = key.to_string();
             s.label = label.to_string();
             s.done = 0;
@@ -340,7 +340,7 @@ impl Op {
 
     fn progress_emit(&self, force: bool) {
         let due = {
-            let mut s = self.0.state.lock().expect("estado da operação");
+            let mut s = self.0.state.lock().expect("operation state");
             let due = force
                 || s.last_emit.is_none_or(|t| t.elapsed() >= THROTTLE)
                 || (s.total > 0 && s.done >= s.total);
@@ -357,7 +357,7 @@ impl Op {
     /// Valores absolutos da fase atual.
     pub fn set(&self, done: u64, bytes_done: u64) {
         {
-            let mut s = self.0.state.lock().expect("estado da operação");
+            let mut s = self.0.state.lock().expect("operation state");
             s.done = done;
             s.bytes_done = bytes_done;
         }
@@ -367,7 +367,7 @@ impl Op {
     /// Soma ao que já foi feito na fase atual.
     pub fn add(&self, items: u64, bytes: u64) {
         {
-            let mut s = self.0.state.lock().expect("estado da operação");
+            let mut s = self.0.state.lock().expect("operation state");
             s.done += items;
             s.bytes_done += bytes;
         }
@@ -377,7 +377,7 @@ impl Op {
     /// Troca o total da fase (quando só se descobre no meio).
     pub fn set_total(&self, total: u64, bytes_total: u64) {
         {
-            let mut s = self.0.state.lock().expect("estado da operação");
+            let mut s = self.0.state.lock().expect("operation state");
             s.total = total;
             s.bytes_total = bytes_total;
         }
@@ -391,8 +391,8 @@ impl Op {
         let line = line.into();
         let tag = match level {
             Level::Info => "",
-            Level::Warn => "AVISO ",
-            Level::Error => "ERRO ",
+            Level::Warn => "WARN ",
+            Level::Error => "ERROR ",
             Level::Debug => "debug ",
         };
         self.write_log(&format!("{tag}{line}"));
@@ -410,7 +410,7 @@ impl Op {
     /// Fecha a operação (uma vez só): `Ok` ou a mensagem de erro.
     pub fn end(&self, result: std::result::Result<(), String>) {
         {
-            let mut s = self.0.state.lock().expect("estado da operação");
+            let mut s = self.0.state.lock().expect("operation state");
             if s.ended {
                 return;
             }
@@ -419,8 +419,8 @@ impl Op {
         let secs = self.0.started.elapsed().as_secs_f64();
         let ok = result.is_ok();
         let line = match result {
-            Ok(()) => format!("concluído em {}", human_secs(secs)),
-            Err(m) => format!("falhou depois de {}: {m}", human_secs(secs)),
+            Ok(()) => format!("finished in {}", human_secs(secs)),
+            Err(m) => format!("failed after {}: {m}", human_secs(secs)),
         };
         self.write_log(&format!("== {line}"));
         self.emit(
@@ -437,7 +437,7 @@ impl Op {
         if let Some(d) = cwd
             && self.0.debug
         {
-            line.push_str(&format!("   (em {})", d.display()));
+            line.push_str(&format!("   (in {})", d.display()));
         }
         self.info(line);
     }
@@ -456,7 +456,7 @@ impl Op {
             let tail: Vec<&str> = stderr.lines().filter(|l| !l.trim().is_empty()).collect();
             let from = tail.len().saturating_sub(8);
             self.warn(format!(
-                "{program} terminou com erro ({})",
+                "{program} ended with an error ({})",
                 human_secs(secs)
             ));
             for l in &tail[from..] {
@@ -474,7 +474,7 @@ impl Op {
                 if lines.len() > DEBUG_LINES {
                     self.log(
                         Level::Debug,
-                        format!("  [{name}] … mais {} linhas", lines.len() - DEBUG_LINES),
+                        format!("  [{name}] … {} more lines", lines.len() - DEBUG_LINES),
                     );
                 }
             }
@@ -527,13 +527,13 @@ pub fn human_bytes(b: u64) -> String {
     if i == 0 {
         format!("{b} B")
     } else {
-        format!("{v:.1} {}", UNITS[i]).replace('.', ",")
+        format!("{v:.1} {}", UNITS[i])
     }
 }
 
 pub fn human_secs(s: f64) -> String {
     if s < 60.0 {
-        format!("{s:.1} s").replace('.', ",")
+        format!("{s:.1} s")
     } else if s < 3600.0 {
         format!("{} min {:02} s", (s / 60.0) as u64, (s % 60.0) as u64)
     } else {
@@ -673,7 +673,7 @@ mod tests {
         let (p2, tail) = app_log_tail(dir.path(), 1);
         assert_eq!(p, p2);
         assert!(
-            tail.ends_with("ERRO lfs_use falhou | segunda linha"),
+            tail.ends_with("ERROR lfs_use falhou | segunda linha"),
             "{tail}"
         );
         assert!(!tail.contains("app aberto"));
@@ -726,7 +726,7 @@ mod tests {
         );
         let text = std::fs::read_to_string(path).unwrap();
         assert!(text.contains("-- Enviar (2, 30 B)") && text.contains("linha"));
-        assert!(text.contains("concluído em"));
+        assert!(text.contains("finished in"));
     }
 
     #[test]

@@ -44,7 +44,7 @@ impl BackendKind {
             "http" => BackendKind::Http,
             other => {
                 return Err(Error::InvalidBackend(format!(
-                    "tipo '{other}' desconhecido; use local, forgejo, github, azure ou http"
+                    "unknown kind '{other}'; use local, forgejo, github, azure or http"
                 )));
             }
         })
@@ -52,11 +52,11 @@ impl BackendKind {
 
     fn default_name(self) -> &'static str {
         match self {
-            BackendKind::Local => "Store local",
+            BackendKind::Local => "Local store",
             BackendKind::Forgejo => "Forgejo / Gitea",
             BackendKind::Github => "GitHub LFS",
             BackendKind::Azure => "Azure DevOps",
-            BackendKind::Http => "LFS genérico (HTTP)",
+            BackendKind::Http => "Generic LFS (HTTP)",
         }
     }
 }
@@ -100,7 +100,7 @@ impl Backend {
         }
         let repo = repo.ok_or_else(|| {
             Error::InvalidBackend(format!(
-                "o backend '{}' guarda um repositório por projeto: informe o nome do repositório",
+                "backend '{}' keeps one repository per project: enter the repository name",
                 self.id
             ))
         })?;
@@ -154,7 +154,7 @@ pub fn validate_repo(repo: &str) -> Result<String> {
         Ok(r.to_string())
     } else {
         Err(Error::InvalidBackend(format!(
-            "nome de repositório '{repo}': use letras, dígitos, '.', '_' e '-' (ex.: MeuJogo)"
+            "repository name '{repo}': use letters, digits, '.', '_' and '-' (e.g. MyGame)"
         )))
     }
 }
@@ -166,7 +166,7 @@ pub fn suggest_repo(name: &str) -> String {
         .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
         .collect();
     let s = s.trim_start_matches('.').to_string();
-    if s.is_empty() { "projeto".into() } else { s }
+    if s.is_empty() { "project".into() } else { s }
 }
 
 /// Dados para cadastrar um backend (CLI e app).
@@ -199,7 +199,7 @@ fn need<'a>(v: &'a Option<String>, flag: &str, kind: BackendKind) -> Result<&'a 
     v.as_deref()
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .ok_or_else(|| Error::InvalidBackend(format!("o tipo {} precisa de {flag}", kind.as_str())))
+        .ok_or_else(|| Error::InvalidBackend(format!("kind {} needs {flag}", kind.as_str())))
 }
 
 fn repo_parts(repo: &str, n: usize, shape: &str) -> Result<Vec<String>> {
@@ -221,7 +221,7 @@ fn repo_parts(repo: &str, n: usize, shape: &str) -> Result<Vec<String>> {
             .collect())
     } else {
         Err(Error::InvalidBackend(format!(
-            "repositório '{repo}': use o formato {shape}"
+            "repository '{repo}': use the format {shape}"
         )))
     }
 }
@@ -235,7 +235,7 @@ fn http_url(url: &str) -> Result<String> {
         Ok(url.to_string())
     } else {
         Err(Error::InvalidBackend(format!(
-            "URL '{url}': use um endereço http:// ou https:// sem espaços"
+            "URL '{url}': use an http:// or https:// address without spaces"
         )))
     }
 }
@@ -248,7 +248,7 @@ pub fn build_url(new: &NewBackend) -> Result<(BackendKind, String)> {
             let path = new
                 .path
                 .as_deref()
-                .ok_or_else(|| Error::InvalidBackend("o tipo local precisa de --path".into()))?;
+                .ok_or_else(|| Error::InvalidBackend("kind local needs --path".into()))?;
             let abs = project::absolute(path)?;
             let single = abs
                 .file_name()
@@ -267,18 +267,18 @@ pub fn build_url(new: &NewBackend) -> Result<(BackendKind, String)> {
             let raw = need(&new.repo, "--repo", kind)?;
             let p = match repo_parts(raw, 1, "dono") {
                 Ok(p) => vec![p[0].clone(), REPO.to_string()],
-                Err(_) => repo_parts(raw, 2, "dono (ou dono/nome)")?,
+                Err(_) => repo_parts(raw, 2, "owner (or owner/name)")?,
             };
             format!("{server}/{}/{}.git/info/lfs", p[0], p[1])
         }
         BackendKind::Azure => {
             let raw = need(&new.repo, "--repo", kind)?;
-            let p = match repo_parts(raw, 2, "org/projeto") {
+            let p = match repo_parts(raw, 2, "org/project") {
                 Ok(mut p) => {
                     p.push(REPO.to_string());
                     p
                 }
-                Err(_) => repo_parts(raw, 3, "org/projeto (ou org/projeto/repo)")?,
+                Err(_) => repo_parts(raw, 3, "org/project (or org/project/repo)")?,
             };
             let enc = |s: &str| s.replace(' ', "%20");
             format!(
@@ -436,7 +436,7 @@ pub fn users(config: &Config, id: &str) -> Vec<String> {
 pub fn create(config: &mut Config, new: &NewBackend, now: &str) -> Result<Backend> {
     project::validate_id(&new.id).map_err(|_| {
         Error::InvalidBackend(format!(
-            "id '{}': use de 1 a 40 caracteres, minúsculas, dígitos e '-', começando por letra",
+            "id '{}': use 1 to 40 characters, lowercase letters, digits and '-', starting with a letter",
             new.id
         ))
     })?;
@@ -446,7 +446,7 @@ pub fn create(config: &mut Config, new: &NewBackend, now: &str) -> Result<Backen
     let (kind, url) = build_url(new)?;
     if let Some(other) = config.backends.iter().find(|b| same_url(&b.url, &url)) {
         return Err(Error::InvalidBackend(format!(
-            "a URL {url} já está cadastrada no backend '{}'",
+            "the URL {url} is already registered in backend '{}'",
             other.id
         )));
     }

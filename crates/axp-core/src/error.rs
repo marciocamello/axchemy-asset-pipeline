@@ -1,5 +1,5 @@
-//! Erros do núcleo. Cada variante tem um código estável (`code()`) para a saída `--json`
-//! da CLI e para o app.
+//! Core errors. Each variant has a stable code (`code()`) for the CLI `--json` output
+//! and for the app. Messages are in English (B-010, D-050).
 
 use std::path::PathBuf;
 
@@ -7,28 +7,28 @@ pub type Result<T, E = Error> = std::result::Result<T, E>;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("não foi possível determinar a pasta de dados; defina AXP_HOME")]
+    #[error("could not determine the data folder; set AXP_HOME")]
     NoHome,
 
     #[error(
-        "pasta de dados não escolhida: abra o app para escolher, ou use `axp home set <pasta>`, `--home <pasta>` ou AXP_HOME"
+        "data folder not chosen: open the app to choose it, or use `axp home set <folder>`, `--home <folder>` or AXP_HOME"
     )]
     HomeNotSet,
 
-    #[error("pasta de dados recusada: {0}")]
+    #[error("data folder refused: {0}")]
     InvalidHome(String),
 
-    #[error("ajuste inválido: {0}")]
+    #[error("invalid setting: {0}")]
     InvalidSetting(String),
 
-    #[error("erro de E/S em {path}: {source}")]
+    #[error("I/O error at {path}: {source}")]
     Io {
         path: PathBuf,
         #[source]
         source: std::io::Error,
     },
 
-    #[error("config inválida em {path}: {source}")]
+    #[error("invalid config at {path}: {source}")]
     ConfigParse {
         path: PathBuf,
         #[source]
@@ -36,7 +36,7 @@ pub enum Error {
     },
 
     #[error(
-        "config em {path} tem versão {found}, mas esta versão do AxChemy só entende até a {supported}"
+        "config at {path} has version {found}, but this version of AxChemy only understands up to {supported}"
     )]
     ConfigVersion {
         path: PathBuf,
@@ -45,165 +45,167 @@ pub enum Error {
     },
 
     #[error(
-        "id inválido '{0}': use de 1 a 40 caracteres, minúsculas, dígitos e '-', começando por letra"
+        "invalid id '{0}': use 1 to 40 characters, lowercase letters, digits and '-', starting with a letter"
     )]
     InvalidId(String),
 
-    #[error("remoto Git inválido: {0}")]
+    #[error("invalid Git remote: {0}")]
     InvalidRepo(String),
 
-    #[error("branch inválida '{0}'")]
+    #[error("invalid branch '{0}'")]
     InvalidBranch(String),
 
-    #[error("a pasta {0} não existe ou não é uma pasta")]
+    #[error("{0} does not exist or is not a folder")]
     NotAFolder(PathBuf),
 
-    #[error("a pasta {0} não tem arquivo .uproject; não parece um projeto Unreal")]
+    #[error("the folder {0} has no .uproject file; it does not look like an Unreal project")]
     NoUproject(PathBuf),
 
-    #[error("a pasta {path} tem mais de um .uproject ({files}); deixe só um")]
+    #[error("the folder {path} has more than one .uproject ({files}); keep only one")]
     ManyUprojects { path: PathBuf, files: String },
 
-    #[error("não foi possível ler {path}: {source}")]
+    #[error("could not read {path}: {source}")]
     UprojectParse {
         path: PathBuf,
         #[source]
         source: serde_json::Error,
     },
 
-    #[error("já existe um projeto com o id '{0}'")]
+    #[error("a project with the id '{0}' already exists")]
     DuplicateId(String),
 
-    #[error("a pasta {path} já está registrada no projeto '{id}'")]
+    #[error("the folder {path} is already registered as project '{id}'")]
     DuplicatePath { path: PathBuf, id: String },
 
-    #[error("projeto '{0}' não encontrado")]
+    #[error("project '{0}' not found")]
     ProjectNotFound(String),
 
-    #[error("git não encontrado; instale o Git for Windows (com Git LFS) e reabra o app")]
+    #[error("git not found; install Git for Windows (with Git LFS) and reopen the app")]
     GitMissing,
 
-    #[error("{command} falhou: {message}")]
+    #[error("{command} failed: {message}")]
     Git { command: String, message: String },
 
-    #[error("backend inválido: {0}")]
+    #[error("invalid backend: {0}")]
     InvalidBackend(String),
 
-    #[error("já existe um backend com o id '{0}'")]
+    #[error("a backend with the id '{0}' already exists")]
     DuplicateBackend(String),
 
-    #[error("backend '{0}' não encontrado")]
+    #[error("backend '{0}' not found")]
     BackendNotFound(String),
 
-    #[error("o backend '{id}' está em uso por: {projects}")]
+    #[error("backend '{id}' is in use by: {projects}")]
     BackendInUse { id: String, projects: String },
 
     #[error(
-        "o repositório LFS {url} já é do projeto '{project}'; escolha outro nome de repositório"
+        "the LFS repository {url} already belongs to project '{project}'; choose another repository name"
     )]
     LfsUrlInUse { url: String, project: String },
 
-    #[error("migração parou no passo '{step}': {message}. O .lfsconfig não foi alterado")]
+    #[error("migration stopped at step '{step}': {message}. The .lfsconfig was not changed")]
     MigrationFailed { step: String, message: String },
 
-    #[error("rclone não encontrado; instale com `winget install Rclone.Rclone` e reabra o app")]
+    #[error("rclone not found; install it with `winget install Rclone.Rclone` and reopen the app")]
     RcloneMissing,
 
-    #[error("{command} falhou: {message}")]
+    #[error("{command} failed: {message}")]
     Rclone { command: String, message: String },
 
-    #[error("remote inválido: {0}")]
+    #[error("invalid remote: {0}")]
     InvalidRemote(String),
 
-    #[error("já existe um remote chamado '{0}'")]
+    #[error("a remote named '{0}' already exists")]
     DuplicateRemote(String),
 
-    #[error("remote '{0}' não encontrado")]
+    #[error("remote '{0}' not found")]
     RemoteNotFound(String),
 
-    #[error("o token do remote '{0}' venceu; reautorize no navegador antes de copiar")]
+    #[error("the token of remote '{0}' expired; authorize it again in the browser before copying")]
     TokenExpired(String),
 
-    #[error("o remote '{name}' já enviou {used} nas últimas 24 h (teto {cap}); tente mais tarde")]
+    #[error(
+        "remote '{name}' already uploaded {used} in the last 24 h (cap {cap}); try again later"
+    )]
     DailyCapReached {
         name: String,
         used: String,
         cap: String,
     },
 
-    #[error("restic não encontrado; instale com `winget install restic.restic` e reabra o app")]
+    #[error("restic not found; install it with `winget install restic.restic` and reopen the app")]
     ResticMissing,
 
-    #[error("{command} falhou: {message}")]
+    #[error("{command} failed: {message}")]
     Restic { command: String, message: String },
 
-    #[error("senha errada para o repositório '{0}'")]
+    #[error("wrong password for repository '{0}'")]
     WrongPassword(String),
 
-    #[error("não há repositório Restic em {0}; cadastre com --init para criar")]
+    #[error("there is no Restic repository at {0}; add it with --init to create one")]
     RepoMissing(String),
 
-    #[error("repositório de backup inválido: {0}")]
+    #[error("invalid backup repository: {0}")]
     InvalidBackupRepo(String),
 
-    #[error("já existe um repositório de backup com o id '{0}'")]
+    #[error("a backup repository with the id '{0}' already exists")]
     DuplicateBackupRepo(String),
 
-    #[error("repositório de backup '{0}' não encontrado")]
+    #[error("backup repository '{0}' not found")]
     BackupRepoNotFound(String),
 
-    #[error("trabalho de backup inválido: {0}")]
+    #[error("invalid backup job: {0}")]
     InvalidJob(String),
 
-    #[error("trabalho de backup '{0}' não encontrado")]
+    #[error("backup job '{0}' not found")]
     JobNotFound(String),
 
-    #[error("agendamento inválido: {0}")]
+    #[error("invalid schedule: {0}")]
     InvalidSchedule(String),
 
-    #[error("já existe um agendamento com o id '{0}'")]
+    #[error("a schedule with the id '{0}' already exists")]
     DuplicateSchedule(String),
 
-    #[error("agendamento '{0}' não encontrado")]
+    #[error("schedule '{0}' not found")]
     ScheduleNotFound(String),
 
-    #[error("'{0}' é usado pelos agendamentos: {1}")]
+    #[error("'{0}' is used by the schedules: {1}")]
     UsedBySchedule(String, String),
 
-    #[error("Agendador de Tarefas: {0}")]
+    #[error("Task Scheduler: {0}")]
     Scheduler(String),
 
-    #[error("o repositório '{0}' está em uso por: {1}")]
+    #[error("repository '{0}' is in use by: {1}")]
     BackupRepoInUse(String, String),
 
-    #[error("a senha do repositório '{0}' não está guardada; cadastre de novo informando a senha")]
+    #[error("the password of repository '{0}' is not stored; add it again with the password")]
     SecretMissing(String),
 
-    #[error("cofre de senhas: {0}")]
+    #[error("password vault: {0}")]
     Secret(String),
 
-    #[error("a pasta {0} não é a raiz de um repositório Git")]
+    #[error("the folder {0} is not the root of a Git repository")]
     NotAGitRepo(PathBuf),
 
-    #[error("versão '{0}' não encontrada no repositório (use uma tag, branch ou hash de commit)")]
+    #[error("version '{0}' not found in the repository (use a tag, branch or commit hash)")]
     InvalidRevision(String),
 
-    #[error("restauração recusada: {0}")]
+    #[error("restore refused: {0}")]
     RestoreRefused(String),
 
-    #[error("limpeza recusada: {0}")]
+    #[error("cleanup refused: {0}")]
     PruneRefused(String),
 
-    #[error("arquivo de configuração exportada inválido: {0}")]
+    #[error("invalid exported configuration file: {0}")]
     InvalidBackupFile(String),
 
-    #[error("senha do arquivo exportado incorreta ou ausente")]
+    #[error("wrong or missing password for the exported file")]
     BackupFilePassword,
 
-    #[error("erro no banco local: {0}")]
+    #[error("local database error: {0}")]
     Db(#[from] sqlx::Error),
 
-    #[error("erro ao preparar o banco local: {0}")]
+    #[error("error preparing the local database: {0}")]
     Migrate(#[from] sqlx::migrate::MigrateError),
 }
 

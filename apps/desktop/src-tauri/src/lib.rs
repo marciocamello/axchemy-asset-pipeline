@@ -80,7 +80,7 @@ fn resolve_home() -> axp_core::Result<Home> {
             let file = file.ok_or(axp_core::Error::NoHome)?;
             loop {
                 let Some(dir) = rfd::FileDialog::new()
-                    .set_title("AxChemy: escolha a pasta de dados (config, banco e histórico)")
+                    .set_title("AxChemy: choose the data folder (config, database and history)")
                     .pick_folder()
                 else {
                     return Err(axp_core::Error::HomeNotSet);
@@ -185,7 +185,7 @@ async fn backend_test(
     ws: State<'_, Workspace>,
     id: String,
 ) -> CmdResult<TestResult> {
-    let op = track(&app, &ws, "backend-test", format!("Testar o backend {id}"));
+    let op = track(&app, &ws, "backend-test", format!("Test backend {id}"));
     scope(op, ws.test_backend(&id)).await.map_err(err)
 }
 
@@ -208,12 +208,7 @@ async fn project_check(
     id: String,
     sha: bool,
 ) -> CmdResult<Done<IntegrityReport>> {
-    let op = track(
-        &app,
-        &ws,
-        "check",
-        format!("Verificar a integridade de {id}"),
-    );
+    let op = track(&app, &ws, "check", format!("Check the integrity of {id}"));
     scope(op, ws.project_check(&id, sha)).await.map_err(err)
 }
 
@@ -228,7 +223,7 @@ async fn project_sync_plan(
         &app,
         &ws,
         "sync-plan",
-        format!("Ver o que falta sincronizar em {id}"),
+        format!("See what {id} still has to sync"),
     );
     scope(op, ws.project_sync_plan(&id)).await.map_err(err)
 }
@@ -240,7 +235,7 @@ async fn project_sync(
     ws: State<'_, Workspace>,
     id: String,
 ) -> CmdResult<Done<SyncOutcome>> {
-    let op = track(&app, &ws, "sync", format!("Sincronizar o LFS de {id}"));
+    let op = track(&app, &ws, "sync", format!("Sync the LFS of {id}"));
     scope(op, ws.project_sync(&id)).await.map_err(err)
 }
 
@@ -263,7 +258,7 @@ async fn project_restore(
     rev: String,
     dest: String,
 ) -> CmdResult<Done<VersionRestore>> {
-    let op = track(&app, &ws, "restore", format!("Restaurar {rev} de {id}"));
+    let op = track(&app, &ws, "restore", format!("Restore {rev} of {id}"));
     scope(
         op,
         ws.project_restore(&id, &rev, std::path::Path::new(&dest)),
@@ -297,7 +292,7 @@ async fn lfs_plan(
         &app,
         &ws,
         "lfs-plan",
-        format!("Simular a migração de {project} para {backend}"),
+        format!("Simulate the migration of {project} to {backend}"),
     );
     scope(op, ws.lfs_plan(&project, &backend, repo.as_deref()))
         .await
@@ -323,7 +318,7 @@ async fn lfs_use(
         &app,
         &ws,
         "lfs-use",
-        format!("Migrar o LFS de {project} para {backend}"),
+        format!("Migrate the LFS of {project} to {backend}"),
     );
     scope(op, ws.lfs_use(&project, &backend, repo.as_deref(), opts))
         .await
@@ -375,7 +370,7 @@ async fn remote_test(
     ws: State<'_, Workspace>,
     name: String,
 ) -> CmdResult<remote::TestResult> {
-    let op = track(&app, &ws, "remote-test", format!("Testar o remote {name}"));
+    let op = track(&app, &ws, "remote-test", format!("Test remote {name}"));
     scope(op, ws.test_remote(&name)).await.map_err(err)
 }
 
@@ -392,12 +387,7 @@ async fn remote_authorize(
     ws: State<'_, Workspace>,
     name: String,
 ) -> CmdResult<RemoteDone> {
-    let op = track(
-        &app,
-        &ws,
-        "remote-auth",
-        format!("Autorizar o remote {name}"),
-    );
+    let op = track(&app, &ws, "remote-auth", format!("Authorize remote {name}"));
     scope(op, ws.authorize_remote(&name)).await.map_err(err)
 }
 
@@ -415,7 +405,7 @@ async fn remote_copy(
         &app,
         &ws,
         "copy",
-        format!("Copiar {} para {name}", src.display()),
+        format!("Copy {} to {name}", src.display()),
     );
     scope(op, ws.copy_to_remote(&src, &name, to.as_deref(), dry_run))
         .await
@@ -447,7 +437,7 @@ async fn backup_repo_add(
         &app,
         &ws,
         "repo-add",
-        format!("Cadastrar o repositório {}", input.id),
+        format!("Add repository {}", input.id),
     );
     scope(op, ws.add_repo(input)).await.map_err(err)
 }
@@ -523,10 +513,7 @@ async fn backup_run(
         &app,
         &ws,
         "backup",
-        format!(
-            "{} o backup {job}",
-            if dry_run { "Simular" } else { "Rodar" }
-        ),
+        format!("{} backup {job}", if dry_run { "Simulate" } else { "Run" }),
     );
     let progress: ProgressFn = std::sync::Arc::new(move |p| {
         let _ = app.emit(
@@ -562,7 +549,7 @@ async fn config_export(
         &app,
         &ws,
         "config-export",
-        "Exportar a configuração".to_string(),
+        "Export the configuration".to_string(),
     );
     let opts = ExportOptions {
         history,
@@ -603,7 +590,7 @@ async fn config_import(
         &app,
         &ws,
         "config-import",
-        "Importar a configuração".to_string(),
+        "Import the configuration".to_string(),
     );
     let opts = ImportOptions {
         overwrite,
@@ -625,7 +612,7 @@ async fn backup_check(
         &app,
         &ws,
         "restic-check",
-        format!("Conferir o repositório {repo}"),
+        format!("Check repository {repo}"),
     );
     scope(op, ws.check_repo(&repo, subset)).await.map_err(err)
 }
@@ -644,7 +631,7 @@ async fn backup_restore(
         &app,
         &ws,
         "restic-restore",
-        format!("Restaurar o snapshot {snapshot}"),
+        format!("Restore snapshot {snapshot}"),
     );
     scope(op, ws.restore(&repo, &snapshot, &target, include))
         .await
@@ -663,7 +650,7 @@ async fn backup_restore_test(
         &app,
         &ws,
         "restore-test",
-        format!("Testar a restauração de {repo}"),
+        format!("Test a restore of {repo}"),
     );
     scope(op, ws.restore_test(&repo, snapshot))
         .await
@@ -684,11 +671,11 @@ async fn backup_forget(
         &ws,
         "forget",
         format!(
-            "{} snapshots antigos de {repo}",
+            "{} old snapshots of {repo}",
             if apply {
-                "Apagar"
+                "Delete"
             } else {
-                "Simular a limpeza de"
+                "Simulate the cleanup of"
             }
         ),
     );
@@ -770,12 +757,7 @@ async fn schedule_run(
     ws: State<'_, Workspace>,
     id: String,
 ) -> CmdResult<ScheduleRunDone> {
-    let op = track(
-        &app,
-        &ws,
-        "schedule-run",
-        format!("Executar o agendamento {id}"),
-    );
+    let op = track(&app, &ws, "schedule-run", format!("Run schedule {id}"));
     scope(op, ws.run_schedule(&id, RunOrigin::Manual))
         .await
         .map_err(err)
@@ -791,7 +773,7 @@ fn logs_open(ws: State<'_, Workspace>, file: Option<String>) -> CmdResult<String
             let p = PathBuf::from(&f);
             if p.parent() != Some(dir.as_path()) || !p.is_file() {
                 return Err(err(axp_core::Error::InvalidSetting(format!(
-                    "{f} não é um log desta pasta de dados"
+                    "{f} is not a log of this data folder"
                 ))));
             }
             p
@@ -878,7 +860,7 @@ pub fn run() {
         &[(
             "info".into(),
             format!(
-                "=== app aberto · versão {} · pasta de dados {}",
+                "=== app opened · version {} · data folder {}",
                 env!("CARGO_PKG_VERSION"),
                 home.root().display()
             ),
@@ -958,5 +940,5 @@ pub fn run() {
             home_set,
         ])
         .run(tauri::generate_context!())
-        .expect("erro ao iniciar o app");
+        .expect("error starting the app");
 }

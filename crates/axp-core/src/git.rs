@@ -168,7 +168,7 @@ pub(crate) fn last_lines(stderr: &str) -> String {
     let start = lines.len().saturating_sub(4);
     let text = lines[start..].join("\n");
     if text.is_empty() {
-        "o git terminou com erro sem mensagem".into()
+        "git exited with an error and no message".into()
     } else {
         text
     }

@@ -89,7 +89,7 @@ impl Workspace {
         url.ok_or_else(|| crate::error::Error::Git {
             command: "git lfs push".into(),
             message: format!(
-                "o projeto {} não tem .lfsconfig: aplique um backend na aba LFS antes de sincronizar",
+                "project {} has no .lfsconfig: apply a backend in the LFS tab before syncing",
                 p.name
             ),
         })
@@ -180,7 +180,7 @@ impl Workspace {
             Ok(o) => (
                 ActivityStatus::Ok,
                 format!(
-                    "{} · {} em {} · {} objetos LFS conferidos",
+                    "{} · {} at {} · {} LFS objects verified",
                     p.name,
                     lfs::short(&o.commit),
                     o.dest.display(),

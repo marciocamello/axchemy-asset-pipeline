@@ -29,24 +29,24 @@ use settings_cmd::SettingsCmd;
 #[command(
     name = "axp",
     version = axp_core::VERSION,
-    about = "AxChemy Asset Pipeline: projetos Unreal com Git, backends LFS e backups em três camadas"
+    about = "AxChemy Asset Pipeline: Git + LFS projects (any repository, Unreal included), LFS backends and three-layer backups"
 )]
 struct Cli {
-    /// Saída em JSON (estável, para agentes e scripts)
+    /// JSON output (stable, for agents and scripts)
     #[arg(long, global = true)]
     json: bool,
 
-    /// Pasta de dados (igual a AXP_HOME; usado pelas tarefas agendadas)
-    #[arg(long, global = true, value_name = "PASTA")]
+    /// Data folder (same as AXP_HOME; used by the scheduled tasks)
+    #[arg(long, global = true, value_name = "FOLDER")]
     home: Option<PathBuf>,
 
-    /// Mostra no stderr as fases, o progresso e cada comando git/restic/rclone que roda
+    /// Shows the phases, the progress and every git/restic/rclone command on stderr
     #[arg(long, short = 'v', global = true)]
     verbose: bool,
 
-    /// Grava o log da execução neste arquivo (acrescenta). Com a depuração ligada
-    /// (`axp settings set --debug on`), o log traz a saída inteira de cada comando
-    #[arg(long, global = true, value_name = "ARQUIVO")]
+    /// Appends the run's log to this file. With debugging on
+    /// (`axp settings set --debug on`), the log has the full output of every command
+    #[arg(long, global = true, value_name = "FILE")]
     log_file: Option<PathBuf>,
 
     #[command(subcommand)]
@@ -55,69 +55,69 @@ struct Cli {
 
 #[derive(Debug, Subcommand)]
 enum Command {
-    /// Mostra nome e versão do núcleo
+    /// Shows the core name and version
     Info,
-    /// Mostra a pasta de dados (config e banco) em uso, ou escolhe outra (`axp home set`)
+    /// Shows the data folder (config and database) in use, or chooses another (`axp home set`)
     Home {
         #[command(subcommand)]
         cmd: Option<HomeCmd>,
     },
-    /// Ferramentas externas (git, git-lfs, rclone, restic): versão ou como instalar
+    /// External tools (git, git-lfs, rclone, restic): version or how to install
     Tools,
-    /// Ajustes: cofre das senhas, agendador e axp.exe das tarefas
+    /// Settings: password vault, scheduler and the tasks' axp.exe
     #[command(subcommand)]
     Settings(SettingsCmd),
-    /// Exportar e importar a configuração (projetos, backends, backups, histórico)
+    /// Export and import the configuration (projects, backends, backups, history)
     #[command(subcommand)]
     Config(config_cmd::ConfigCmd),
     /// Projetos registrados
     #[command(subcommand)]
     Project(ProjectCmd),
-    /// Histórico de ações
+    /// Action history
     #[command(subcommand)]
     Activity(ActivityCmd),
-    /// Backends LFS e .lfsconfig dos projetos
+    /// LFS backends and the projects' .lfsconfig
     #[command(subcommand)]
     Lfs(LfsCmd),
-    /// Remotes do rclone (Drive, SFTP, S3, pasta local): cadastro, teste, limites e cópia
+    /// rclone remotes (Drive, SFTP, S3, local folder): setup, test, limits and copy
     #[command(subcommand)]
     Remote(RemoteCmd),
-    /// Backups com Restic: repositórios, trabalhos, snapshots, check e restauração
+    /// Backups with Restic: repositories, jobs, snapshots, check and restore
     #[command(subcommand)]
     Backup(BackupCmd),
-    /// Agendamentos no Agendador de Tarefas do Windows (pasta \AxChemy\)
+    /// Schedules in the Windows Task Scheduler (\AxChemy\ folder)
     #[command(subcommand)]
     Schedule(ScheduleCmd),
 }
 
 #[derive(Debug, Subcommand)]
 enum LfsCmd {
-    /// Backends cadastrados (onde ficam os binários)
+    /// Registered backends (where the binaries live)
     #[command(subcommand)]
     Backend(BackendCmd),
-    /// Mostra o .lfsconfig, o backend e os objetos LFS de um projeto
+    /// Shows the .lfsconfig, the backend and the LFS objects of a project
     Status {
-        /// Id do projeto
+        /// Project id
         project: String,
     },
-    /// Aplica um backend ao projeto; se já houver objetos em outro, migra e confere antes
+    /// Applies a backend to the project; if objects already exist in another one, migrates and verifies first
     Use {
-        /// Id do projeto
+        /// Project id
         project: String,
-        /// Id do backend
+        /// Backend id
         backend: String,
-        /// Só mostra o plano, sem transferir nem gravar nada
+        /// Only shows the plan, without transferring or writing anything
         #[arg(long)]
         dry_run: bool,
-        /// Nome do repositório do projeto num backend compartilhado (padrão: o que o projeto
-        /// já usa, ou o nome do projeto)
+        /// Name of the project's repository in a shared backend (default: the one the project
+        /// already uses, or the project name)
         #[arg(long)]
         repo: Option<String>,
-        /// Não baixa da origem (ex.: LFS do GitHub bloqueado): usa só os objetos da pasta
+        /// Does not download from the source (e.g. GitHub LFS blocked): uses only the objects in the folder
         #[arg(long)]
         from_local: bool,
-        /// Com --from-local: grava o .lfsconfig mesmo com objetos que não estão na pasta
-        /// nem no destino
+        /// With --from-local: writes the .lfsconfig even with objects that are neither in the folder
+        /// nor at the destination
         #[arg(long, requires = "from_local")]
         accept_missing: bool,
     },
@@ -125,61 +125,61 @@ enum LfsCmd {
 
 #[derive(Debug, Subcommand)]
 enum BackendCmd {
-    /// Cadastra um backend
+    /// Adds a backend
     Add {
-        /// Id curto: minúsculas, dígitos e '-' (ex.: casa)
+        /// Short id: lowercase letters, digits and '-' (e.g. home)
         id: String,
-        /// local, forgejo (ou gitea), github, azure ou http
+        /// local, forgejo (or gitea), github, azure or http
         #[arg(long)]
         kind: String,
-        /// Nome de exibição
+        /// Display name
         #[arg(long)]
         name: Option<String>,
-        /// local: pasta do store; cada projeto ganha <pasta>\<repo>.git (ex.: X:\LFSStore).
-        /// Uma pasta terminada em .git vira backend de um repositório só, como antes
+        /// local: store folder; each project gets <folder>\<repo>.git (e.g. X:\LFSStore).
+        /// A folder ending in .git becomes a single-repository backend, as before
         #[arg(long)]
         path: Option<PathBuf>,
-        /// forgejo: endereço do servidor (ex.: https://git.local)
+        /// forgejo: server address (e.g. https://git.local)
         #[arg(long)]
         server: Option<String>,
-        /// forgejo/github: dono (um repositório por projeto) ou dono/nome;
-        /// azure: org/projeto ou org/projeto/repo
+        /// forgejo/github: owner (one repository per project) or owner/name;
+        /// azure: org/project or org/project/repo
         #[arg(long)]
         repo: Option<String>,
-        /// http: URL completa da Batch API
+        /// http: full Batch API URL
         #[arg(long)]
         url: Option<String>,
-        /// local: cria a pasta do store (ou o repositório bare, se terminar em .git)
+        /// local: creates the store folder (or the bare repository, if it ends in .git)
         #[arg(long)]
         init: bool,
     },
-    /// Lista os backends
+    /// Lists the backends
     List,
-    /// Mostra um backend
+    /// Shows a backend
     Show { id: String },
-    /// Tira um backend do cadastro (recusa se algum projeto usa; nada é apagado no store)
+    /// Removes a backend from the list (refused if a project uses it; nothing is deleted in the store)
     Remove { id: String },
-    /// Testa a conexão com o backend
+    /// Tests the connection to the backend
     Test { id: String },
 }
 
 #[derive(Debug, Subcommand)]
 enum ProjectCmd {
-    /// Registra um projeto Unreal (a pasta precisa ter um .uproject)
+    /// Registers a project: any Git repository, or an Unreal project (with a .uproject)
     Create {
-        /// Id curto: minúsculas, dígitos e '-' (ex.: meujogo)
+        /// Short id: lowercase letters, digits and '-' (e.g. mygame)
         id: String,
-        /// Pasta do projeto Unreal
+        /// Project folder (root of the Git repository, or the folder with the .uproject)
         #[arg(long)]
         path: PathBuf,
-        /// Nome de exibição (padrão: nome do .uproject)
+        /// Display name (default: the .uproject name or the folder name)
         #[arg(long)]
         name: Option<String>,
-        /// URL do remoto Git do código, de qualquer servidor (https://..., ssh://...,
-        /// git@servidor:dono/jogo.git). `--repo` também é aceito; `dono/nome` vira GitHub.
+        /// URL of the code's Git remote, on any server (https://..., ssh://...,
+        /// git@server:owner/game.git). `--repo` is also accepted; `owner/name` becomes GitHub.
         #[arg(long, visible_alias = "repo", value_name = "URL")]
         remote: Option<String>,
-        /// Branch principal (padrão: main)
+        /// Main branch (default: main)
         #[arg(long)]
         branch: Option<String>,
         /// Kind of project: generic (any Git repository) or unreal (needs a .uproject).
@@ -187,71 +187,71 @@ enum ProjectCmd {
         #[arg(long, value_name = "KIND")]
         kind: Option<ProjectKind>,
     },
-    /// Lista os projetos registrados
+    /// Lists the registered projects
     List,
-    /// Mostra um projeto
+    /// Shows a project
     Show { id: String },
-    /// Remove o registro de um projeto (não apaga nenhum arquivo)
+    /// Removes a project's registration (deletes no file)
     Remove { id: String },
-    /// Abre a pasta do projeto no Explorer
+    /// Opens the project folder in Explorer
     Open { id: String },
-    /// Verifica a integridade do LFS (objetos, SHA-256, ponteiros, backend); só lê
+    /// Checks the LFS integrity (objects, SHA-256, pointers, backend); read-only
     Check {
         id: String,
-        /// Não calcula SHA-256 (só confere se os objetos existem)
+        /// Does not compute SHA-256 (only checks that the objects exist)
         #[arg(long)]
         quick: bool,
     },
-    /// Envia ao backend os objetos LFS que faltam e confere; não mexe no código
+    /// Sends the missing LFS objects to the backend and verifies them; does not touch the code
     Sync {
         id: String,
-        /// Só mostra o que seria enviado e o estado do código
+        /// Only shows what would be sent and the state of the code
         #[arg(long)]
         dry_run: bool,
     },
-    /// Commits recentes e ações do app sobre o projeto
+    /// Recent commits and app actions on the project
     History {
         id: String,
         #[arg(long, default_value_t = 30)]
         limit: u32,
     },
-    /// Restaura uma versão numa pasta nova ou vazia (nunca sobrescreve) e confere por SHA-256
+    /// Restores a version into a new or empty folder (never overwrites) and verifies it by SHA-256
     Restore {
         id: String,
-        /// Tag, branch, hash ou main~3
+        /// Tag, branch, hash or main~3
         #[arg(long)]
         rev: String,
-        /// Pasta de destino (nova ou vazia, fora do projeto)
+        /// Destination folder (new or empty, outside the project)
         #[arg(long)]
         to: PathBuf,
     },
-    /// Imprime instruções para o AGENTS.md (agentes na nuvem não alcançam o store local)
+    /// Prints instructions for AGENTS.md (cloud agents cannot reach the local store)
     Agents { id: String },
 }
 
 #[derive(Debug, Subcommand)]
 enum HomeCmd {
-    /// Passa a usar esta pasta de dados (não move nem apaga nada da pasta anterior)
+    /// Switches to this data folder (moves or deletes nothing in the previous folder)
     Set {
-        /// Caminho completo da pasta (criada se não existir; nunca dentro de uma target/ do Cargo)
+        /// Full path of the folder (created if missing; never inside a Cargo target/)
         pasta: PathBuf,
     },
 }
 
 #[derive(Debug, Subcommand)]
 enum ActivityCmd {
-    /// Lista as ações mais recentes
+    /// Lists the most recent actions
     List {
-        /// Quantas ações mostrar
+        /// How many actions to show
         #[arg(long, default_value_t = 20)]
         limit: u32,
     },
 }
 
-/// Build de desenvolvimento: sem pasta escolhida não há padrão (D-033).
+/// Development build: without a chosen folder there is no default (D-033).
 const DEV: bool = cfg!(debug_assertions);
 
-/// Arquivo que lembra a pasta escolhida: AXP_LOCATION_FILE, ou o padrão (D-033).
+/// File that remembers the chosen folder: AXP_LOCATION_FILE, or the default (D-033).
 fn location_file() -> Option<PathBuf> {
     std::env::var_os("AXP_LOCATION_FILE")
         .filter(|v| !v.is_empty())
@@ -259,7 +259,7 @@ fn location_file() -> Option<PathBuf> {
         .or_else(|| axp_core::location::default_file(DEV))
 }
 
-/// Pasta de dados: --home/AXP_HOME, a pasta escolhida ou, fora do desenvolvimento,
+/// Data folder: --home/AXP_HOME, the chosen folder or, outside development,
 /// %APPDATA%\AxChemy (DECISIONS D-006, D-033).
 fn resolve_home(flag: Option<PathBuf>) -> axp_core::Result<Home> {
     let env = flag
@@ -296,7 +296,7 @@ pub(crate) fn print_json<T: Serialize>(data: &T) {
     println!(
         "{}",
         serde_json::to_string_pretty(&serde_json::json!({ "ok": true, "data": data }))
-            .expect("serializar saída")
+            .expect("serialize output")
     );
 }
 
@@ -330,8 +330,8 @@ async fn run(cli: Cli) -> axp_core::Result<()> {
         if json {
             print_json(&serde_json::json!({ "data_dir": dir, "location_file": file }));
         } else {
-            println!("pasta de dados: {}", dir.display());
-            println!("(escolha gravada em {})", file.display());
+            println!("data folder: {}", dir.display());
+            println!("(choice saved in {})", file.display());
         }
         return Ok(());
     }
@@ -375,14 +375,14 @@ async fn run(cli: Cli) -> axp_core::Result<()> {
         ),
         Err(e) => (
             "error".to_string(),
-            format!("cli: axp {title} · falhou ({secs:.1} s): {e}"),
+            format!("cli: axp {title} · failed ({secs:.1} s): {e}"),
         ),
     };
     let _ = axp_core::progress::app_log(&root, &[entry]);
     result
 }
 
-/// `--verbose`: fases, progresso (no máximo a cada 2 s) e log no stderr.
+/// `--verbose`: phases, progress (at most every 2 s) and log on stderr.
 fn verbose_sink() -> axp_core::progress::Sink {
     use axp_core::progress::{EventKind, human_bytes};
     let last = std::sync::Mutex::new(std::time::Instant::now());
@@ -397,7 +397,7 @@ fn verbose_sink() -> axp_core::progress::Sink {
             eprintln!("» {}{total}", e.label);
         }
         EventKind::Progress => {
-            let mut l = last.lock().expect("relógio do progresso");
+            let mut l = last.lock().expect("progress clock");
             let finished = e.total > 0 && e.done >= e.total;
             if l.elapsed() < std::time::Duration::from_secs(2) && !finished {
                 return;
@@ -415,7 +415,7 @@ fn verbose_sink() -> axp_core::progress::Sink {
             };
             let bytes = if e.bytes_total > 0 {
                 format!(
-                    " · {} de {}",
+                    " · {} of {}",
                     human_bytes(e.bytes_done),
                     human_bytes(e.bytes_total)
                 )
@@ -459,8 +459,8 @@ async fn dispatch(ws: &Workspace, command: Command, json: bool) -> axp_core::Res
             if json {
                 print_json(&info);
             } else {
-                println!("pasta:  {}", info.root.display());
-                println!("origem: {}", info.source.as_str());
+                println!("folder: {}", info.root.display());
+                println!("source: {}", info.source.as_str());
                 println!("config: {}", info.config.display());
                 println!("banco:  {}", info.db.display());
             }
@@ -475,7 +475,7 @@ async fn dispatch(ws: &Workspace, command: Command, json: bool) -> axp_core::Res
             if json {
                 print_json(&list);
             } else if list.is_empty() {
-                println!("Nenhuma ação registrada ainda.");
+                println!("No actions recorded yet.");
             } else {
                 for a in list {
                     println!(
@@ -518,13 +518,13 @@ async fn project(ws: &Workspace, cmd: ProjectCmd, json: bool) -> axp_core::Resul
             } else {
                 let p = &created.project;
                 println!(
-                    "Projeto '{}' registrado: {} ({})",
+                    "Project '{}' registered: {} ({})",
                     p.id,
                     p.name,
                     p.path.display()
                 );
                 if let Some(w) = &created.warning {
-                    eprintln!("aviso: {w}");
+                    eprintln!("warning: {w}");
                 }
             }
         }
@@ -533,7 +533,7 @@ async fn project(ws: &Workspace, cmd: ProjectCmd, json: bool) -> axp_core::Resul
             if json {
                 print_json(&list);
             } else if list.is_empty() {
-                println!("Nenhum projeto. Use: axp project create <id> --path <pasta>");
+                println!("No projects. Use: axp project create <id> --path <folder>");
             } else {
                 for p in list {
                     println!(
@@ -553,16 +553,16 @@ async fn project(ws: &Workspace, cmd: ProjectCmd, json: bool) -> axp_core::Resul
                 print_json(&p);
             } else {
                 println!("id:       {}", p.id);
-                println!("nome:     {}", p.name);
-                println!("pasta:    {}", p.path.display());
+                println!("name:     {}", p.name);
+                println!("folder:   {}", p.path.display());
                 println!("kind:     {}", p.kind.as_str());
                 if let Some(u) = &p.uproject {
                     println!("uproject: {u}");
                     println!("engine:   {}", p.engine.as_deref().unwrap_or("-"));
                 }
                 println!(
-                    "código:   {} ({})",
-                    p.code.remote.as_deref().unwrap_or("sem remoto Git"),
+                    "code:     {} ({})",
+                    p.code.remote.as_deref().unwrap_or("no Git remote"),
                     p.code.branch
                 );
                 println!("criado:   {}", p.created_at);
@@ -570,7 +570,7 @@ async fn project(ws: &Workspace, cmd: ProjectCmd, json: bool) -> axp_core::Resul
                     Some(l) => {
                         println!("LFS:      backend {} (axp lfs status {})", l.backend, p.id)
                     }
-                    None => println!("LFS:      não configurado (axp lfs use {} <backend>)", p.id),
+                    None => println!("LFS:      not configured (axp lfs use {} <backend>)", p.id),
                 }
             }
         }
@@ -580,12 +580,12 @@ async fn project(ws: &Workspace, cmd: ProjectCmd, json: bool) -> axp_core::Resul
                 print_json(&removed);
             } else {
                 println!(
-                    "Registro de '{}' removido. Nenhum arquivo em {} foi tocado.",
+                    "Registration of '{}' removed. No file in {} was touched.",
                     removed.project.id,
                     removed.project.path.display()
                 );
                 if let Some(w) = &removed.warning {
-                    eprintln!("aviso: {w}");
+                    eprintln!("warning: {w}");
                 }
             }
         }
@@ -594,7 +594,7 @@ async fn project(ws: &Workspace, cmd: ProjectCmd, json: bool) -> axp_core::Resul
     Ok(())
 }
 
-/// 1536 → "1,5 KB".
+/// 1536 → "1.5 KB".
 pub(crate) fn human_bytes(n: u64) -> String {
     const UNITS: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
     let mut v = n as f64;
@@ -606,15 +606,15 @@ pub(crate) fn human_bytes(n: u64) -> String {
     if i == 0 {
         format!("{n} B")
     } else {
-        format!("{v:.1} {}", UNITS[i]).replace('.', ",")
+        format!("{v:.1} {}", UNITS[i])
     }
 }
 
 fn source_label(s: &Source) -> String {
     match s {
         Source::Url(u) => u.clone(),
-        Source::Origin => "endpoint padrão do remote origin".into(),
-        Source::LocalOnly => "só os objetos no disco".into(),
+        Source::Origin => "default endpoint of the origin remote".into(),
+        Source::LocalOnly => "only the objects on disk".into(),
     }
 }
 
@@ -646,22 +646,22 @@ async fn lfs(ws: &Workspace, cmd: LfsCmd, json: bool) -> axp_core::Result<()> {
                 print_json(&added);
             } else {
                 let b = &added.backend;
-                println!("Backend '{}' cadastrado: {} ({})", b.id, b.name, b.url);
+                println!("Backend '{}' added: {} ({})", b.id, b.name, b.url);
                 if added.initialized {
                     println!(
                         "{}",
                         if b.is_shared() {
-                            "Pasta do store criada."
+                            "Store folder created."
                         } else {
-                            "Repositório bare criado."
+                            "Bare repository created."
                         }
                     );
                 }
                 if b.is_shared() {
-                    println!("Cada projeto ganha o próprio repositório: {}", b.url);
+                    println!("Each project gets its own repository: {}", b.url);
                 }
                 if let Some(w) = &added.warning {
-                    eprintln!("aviso: {w}");
+                    eprintln!("warning: {w}");
                 }
             }
         }
@@ -671,7 +671,7 @@ async fn lfs(ws: &Workspace, cmd: LfsCmd, json: bool) -> axp_core::Result<()> {
                 print_json(&list);
             } else if list.is_empty() {
                 println!(
-                    "Nenhum backend. Use: axp lfs backend add <id> --kind local --path <pasta> --init"
+                    "No backends. Use: axp lfs backend add <id> --kind local --path <folder> --init"
                 );
             } else {
                 for v in list {
@@ -697,17 +697,17 @@ async fn lfs(ws: &Workspace, cmd: LfsCmd, json: bool) -> axp_core::Result<()> {
             } else {
                 let b = &v.backend;
                 println!("id:       {}", b.id);
-                println!("nome:     {}", b.name);
-                println!("tipo:     {}", b.kind.as_str());
+                println!("name:     {}", b.name);
+                println!("kind:     {}", b.kind.as_str());
                 println!("lfs.url:  {}", b.url);
                 if v.repos.is_empty() {
                     println!("projetos: -");
                 }
                 for r in &v.repos {
                     println!(
-                        "projeto:  {} → {}",
+                        "project:  {} → {}",
                         r.project,
-                        r.url.as_deref().unwrap_or("(sem repositório)")
+                        r.url.as_deref().unwrap_or("(no repository)")
                     );
                 }
                 println!("criado:   {}", b.created_at);
@@ -719,7 +719,7 @@ async fn lfs(ws: &Workspace, cmd: LfsCmd, json: bool) -> axp_core::Result<()> {
                 print_json(&r);
             } else {
                 println!(
-                    "Backend '{}' tirado do cadastro. Nada foi apagado em {}.",
+                    "Backend '{}' removed from the list. Nothing was deleted at {}.",
                     r.backend.id, r.backend.url
                 );
             }
@@ -732,9 +732,9 @@ async fn lfs(ws: &Workspace, cmd: LfsCmd, json: bool) -> axp_core::Result<()> {
                 let label = match t.status {
                     TestStatus::Ok => "ok",
                     TestStatus::Auth => "credencial",
-                    TestStatus::Unreachable => "fora do ar",
-                    TestStatus::NotBare => "não é bare",
-                    TestStatus::Missing => "não existe",
+                    TestStatus::Unreachable => "unreachable",
+                    TestStatus::NotBare => "not bare",
+                    TestStatus::Missing => "does not exist",
                     TestStatus::Error => "erro",
                 };
                 println!("{label}: {}", t.message);
@@ -747,28 +747,28 @@ async fn lfs(ws: &Workspace, cmd: LfsCmd, json: bool) -> axp_core::Result<()> {
             } else {
                 println!(
                     "lfs.url:  {}",
-                    st.lfsconfig.url.as_deref().unwrap_or("(sem .lfsconfig)")
+                    st.lfsconfig.url.as_deref().unwrap_or("(no .lfsconfig)")
                 );
                 println!(
                     "backend:  {}",
                     match (&st.backend, &st.lfsconfig.url) {
                         (Some(b), _) => b.clone(),
-                        (None, Some(_)) => "URL não cadastrada".into(),
+                        (None, Some(_)) => "URL not registered".into(),
                         (None, None) => "-".into(),
                     }
                 );
                 println!(
                     "git:      {}",
                     if st.git_repo {
-                        "repositório próprio"
+                        "own repository"
                     } else {
-                        "sem repositório Git"
+                        "no Git repository"
                     }
                 );
-                println!("objetos:  {} ({})", st.objects, human_bytes(st.bytes));
+                println!("objects:  {} ({})", st.objects, human_bytes(st.bytes));
                 if st.lfsconfig.bom {
                     println!(
-                        "aviso:    o .lfsconfig foi gravado com BOM; `axp lfs use` regrava sem BOM"
+                        "warning:  the .lfsconfig was saved with a BOM; `axp lfs use` rewrites it without one"
                     );
                 }
             }
@@ -786,26 +786,26 @@ async fn lfs(ws: &Workspace, cmd: LfsCmd, json: bool) -> axp_core::Result<()> {
                 if json {
                     print_json(&plan);
                 } else {
-                    println!("de:       {}", source_label(&plan.from));
-                    println!("para:     {}", plan.to_url);
-                    println!("objetos:  {} ({})", plan.objects, human_bytes(plan.bytes));
+                    println!("from:     {}", source_label(&plan.from));
+                    println!("to:       {}", plan.to_url);
+                    println!("objects:  {} ({})", plan.objects, human_bytes(plan.bytes));
                     if plan.local_missing > 0 {
                         println!(
-                            "na pasta: faltam {} objetos (só na origem); se ela estiver bloqueada, use --from-local",
+                            "in folder: {} objects missing (only at the source); if it is blocked, use --from-local",
                             plan.local_missing
                         );
                     }
                     println!(
-                        "ação:     {}",
+                        "action:   {}",
                         match plan.action {
-                            PlanAction::Nothing => "nada a fazer, o projeto já usa este backend",
-                            PlanAction::WriteConfig =>
-                                "gravar o .lfsconfig (sem objetos para mover)",
+                            PlanAction::Nothing =>
+                                "nothing to do, the project already uses this backend",
+                            PlanAction::WriteConfig => "write the .lfsconfig (no objects to move)",
                             PlanAction::Migrate =>
-                                "baixar tudo, conferir SHA-256, enviar, conferir no destino e só então gravar o .lfsconfig",
+                                "download everything, verify SHA-256, send, verify at the destination and only then write the .lfsconfig",
                         }
                     );
-                    println!("Nada foi transferido nem gravado (--dry-run).");
+                    println!("Nothing was transferred or written (--dry-run).");
                 }
             } else {
                 let opts = axp_core::lfs::MigrateOptions {
@@ -822,31 +822,34 @@ async fn lfs(ws: &Workspace, cmd: LfsCmd, json: bool) -> axp_core::Result<()> {
                         println!("ok  {:<17} {}", s.step, s.detail);
                     }
                     println!(
-                        "\n{} objetos não estão na pasta nem no destino:",
+                        "\n{} objects are neither in the folder nor at the destination:",
                         applied.outcome.missing.len()
                     );
                     for m in applied.outcome.missing.iter().take(50) {
                         println!("  {} {} ({})", &m.oid[..12], m.name, human_bytes(m.size));
                     }
                     println!(
-                        "\nO .lfsconfig NÃO foi alterado. Os objetos da pasta já estão no destino.\n\
-                         Para trocar mesmo assim (esses arquivos ficam sem conteúdo no novo backend), rode de novo com --accept-missing."
+                        "\nThe .lfsconfig was NOT changed. The objects in the folder are already at the destination.\n\
+                         To switch anyway (those files have no content in the new backend), run again with --accept-missing."
                     );
                 } else {
                     for s in &applied.outcome.steps {
                         println!("ok  {:<17} {}", s.step, s.detail);
                     }
                     if applied.outcome.steps.is_empty() {
-                        println!("Nada a fazer: o projeto já usa '{}'.", applied.backend);
+                        println!(
+                            "Nothing to do: the project already uses '{}'.",
+                            applied.backend
+                        );
                     }
                     if !applied.commit_hint.is_empty() {
-                        println!("\nO .lfsconfig mudou. Para registrar no Git:");
+                        println!("\nThe .lfsconfig changed. To record it in Git:");
                         for c in &applied.commit_hint {
                             println!("  {c}");
                         }
                     }
                     if let Some(w) = &applied.warning {
-                        eprintln!("aviso: {w}");
+                        eprintln!("warning: {w}");
                     }
                 }
                 if applied.outcome.blocked {
@@ -890,8 +893,8 @@ mod tests {
     #[test]
     fn bytes_legiveis() {
         assert_eq!(human_bytes(512), "512 B");
-        assert_eq!(human_bytes(1536), "1,5 KB");
-        assert_eq!(human_bytes(5 * 1024 * 1024 * 1024), "5,0 GB");
+        assert_eq!(human_bytes(1536), "1.5 KB");
+        assert_eq!(human_bytes(5 * 1024 * 1024 * 1024), "5.0 GB");
     }
 
     #[test]

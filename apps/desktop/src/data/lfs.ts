@@ -136,7 +136,7 @@ export const REPO = "{repo}";
 /** Nome de repositório sugerido a partir do nome do projeto (igual ao núcleo). */
 export function suggestRepo(name: string): string {
   const s = name.replace(/[^A-Za-z0-9._-]/g, "").replace(/^\.+/, "");
-  return s || "projeto";
+  return s || "project";
 }
 
 export const REPO_RE = /^(?!\.)[A-Za-z0-9._-]{1,100}$/;

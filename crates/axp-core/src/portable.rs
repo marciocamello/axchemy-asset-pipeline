@@ -208,18 +208,18 @@ fn read_entry(z: &mut zip::ZipArchive<std::fs::File>, name: &str) -> Result<Opti
 /// Lê o arquivo. Com `password`, abre também as senhas; senha errada é erro.
 fn read_bundle(home: &Home, file: &Path, password: Option<&str>) -> Result<Bundle> {
     let f = std::fs::File::open(file).map_err(|e| Error::io(file, e))?;
-    let mut z = zip::ZipArchive::new(f).map_err(|_| bad("não é um arquivo .axpbackup (zip)"))?;
+    let mut z = zip::ZipArchive::new(f).map_err(|_| bad("not an .axpbackup file (zip)"))?;
     let manifest: Manifest = match read_entry(&mut z, "manifest.json")? {
         Some(b) => serde_json::from_slice(&b).map_err(|e| bad(format!("manifest.json: {e}")))?,
-        None => return Err(bad("falta o manifest.json")),
+        None => return Err(bad("manifest.json is missing")),
     };
     if manifest.format > FORMAT {
         return Err(bad(format!(
-            "formato {} é mais novo que o deste app ({FORMAT}); atualize o AxChemy",
+            "format {} is newer than this app's ({FORMAT}); update AxChemy",
             manifest.format
         )));
     }
-    let raw = read_entry(&mut z, "config.json")?.ok_or_else(|| bad("falta o config.json"))?;
+    let raw = read_entry(&mut z, "config.json")?.ok_or_else(|| bad("config.json is missing"))?;
     let config = parse_config(home, &raw)?;
     let history = read_entry(&mut z, "history.db")?;
     let secrets = match read_entry(&mut z, "secrets.bin")? {
@@ -343,11 +343,11 @@ fn preview(file: &Path, here: &Config, b: &Bundle, overwrite: bool) -> ImportPre
             {
                 return (
                     ItemState::Blocked,
-                    Some(format!("mesma pasta do projeto '{}' daqui", o.id)),
+                    Some(format!("same folder as project '{}' here", o.id)),
                 );
             }
             let note = (!p.path.exists())
-                .then(|| format!("pasta {} não existe neste PC", p.path.display()));
+                .then(|| format!("folder {} does not exist on this PC", p.path.display()));
             (st, note)
         },
     ));
@@ -392,12 +392,12 @@ fn preview(file: &Path, here: &Config, b: &Bundle, overwrite: bool) -> ImportPre
         |_, st| match st {
             ItemState::New => (
                 st,
-                Some("chega desligado; ligue em Agendamentos para criar a tarefa".into()),
+                Some("arrives disabled; enable it in Schedules to create the task".into()),
             ),
             // Trocar um agendamento daqui deixaria a tarefa do Windows diferente do cadastro.
             ItemState::Different => (
                 ItemState::Blocked,
-                Some("já existe aqui com outro horário; edite em Agendamentos".into()),
+                Some("already exists here with another time; edit it in Schedules".into()),
             ),
             s => (s, None),
         },
@@ -405,7 +405,7 @@ fn preview(file: &Path, here: &Config, b: &Bundle, overwrite: bool) -> ImportPre
     let mut warnings = Vec::new();
     if matches!(b.secrets, Some(None)) {
         warnings.push(
-            "o arquivo tem senhas e remotes criptografados; informe a senha para importá-los"
+            "the file has encrypted passwords and remotes; enter the password to import them"
                 .into(),
         );
     }
@@ -541,17 +541,17 @@ impl Workspace {
             Ok(e) => (
                 ActivityStatus::Ok,
                 format!(
-                    "{} projetos, {} backends, {} repositórios{}{}",
+                    "{} projects, {} backends, {} repositories{}{}",
                     e.manifest.counts.projects,
                     e.manifest.counts.backends,
                     e.manifest.counts.repos,
                     if e.manifest.has_history {
-                        ", histórico"
+                        ", history"
                     } else {
                         ""
                     },
                     if e.manifest.has_secrets {
-                        ", senhas"
+                        ", passwords"
                     } else {
                         ""
                     }
@@ -578,7 +578,7 @@ impl Workspace {
             && pw.chars().count() < MIN_PASSWORD
         {
             return Err(Error::InvalidSetting(format!(
-                "a senha do arquivo precisa ter pelo menos {MIN_PASSWORD} caracteres"
+                "the file password must have at least {MIN_PASSWORD} characters"
             )));
         }
         let c = config::load(&self.home)?;
@@ -608,10 +608,10 @@ impl Workspace {
                                 s.restic.insert(r.id.clone(), pw);
                             }
                             Ok(None) => warnings.push(format!(
-                                "repositório '{}' sem senha guardada neste PC",
+                                "repository '{}' has no password stored on this PC",
                                 r.id
                             )),
-                            Err(e) => warnings.push(format!("senha de '{}': {e}", r.id)),
+                            Err(e) => warnings.push(format!("password of '{}': {e}", r.id)),
                         }
                     }
                     let wanted = used_remotes(&c);
@@ -624,14 +624,13 @@ impl Workspace {
                                         Some(o) => {
                                             s.rclone.insert(name.clone(), o);
                                         }
-                                        None => warnings.push(format!(
-                                            "remote '{name}' não está no rclone.conf"
-                                        )),
+                                        None => warnings
+                                            .push(format!("remote '{name}' is not in rclone.conf")),
                                     }
                                 }
                             }
                             Err(e) => warnings.push(format!(
-                                "remotes do rclone não entraram (rclone indisponível: {e})"
+                                "rclone remotes were not included (rclone unavailable: {e})"
                             )),
                         }
                     }
@@ -711,7 +710,7 @@ impl Workspace {
             Ok(i) => (
                 ActivityStatus::Ok,
                 format!(
-                    "{} novos, {} trocados, {} senhas; cópia anterior em {}",
+                    "{} new, {} replaced, {} passwords; previous copy at {}",
                     i.added,
                     i.replaced,
                     i.passwords,
@@ -749,7 +748,7 @@ impl Workspace {
         // Antes de mudar qualquer coisa: o estado atual vai para config-backups.
         let stamp = now().replace([':', '-'], "").replace('T', "_");
         let safety = self.home.root().join("config-backups").join(format!(
-            "antes-de-importar_{}.{EXTENSION}",
+            "before-import_{}.{EXTENSION}",
             stamp.trim_end_matches('Z')
         ));
         self.export_inner(
@@ -779,7 +778,7 @@ impl Workspace {
                 if take {
                     match store.set(&key, pw) {
                         Ok(()) => passwords += 1,
-                        Err(e) => warnings.push(format!("senha de '{id}': {e}")),
+                        Err(e) => warnings.push(format!("password of '{id}': {e}")),
                     }
                 }
             }
@@ -832,7 +831,7 @@ fn export_cli(file: &Path, opts: &ExportOptions) -> String {
         file.display(),
         if opts.history { "" } else { " --no-history" },
         if opts.secrets_password.is_some() {
-            " --with-secrets --password-file <arquivo>"
+            " --with-secrets --password-file <file>"
         } else {
             ""
         }
@@ -893,7 +892,7 @@ fn seal_secrets(plain: &[u8], password: &str) -> Result<Vec<u8>> {
     let nonce = ChaCha20Poly1305::generate_nonce(&mut OsRng);
     let sealed = cipher
         .encrypt(&nonce, plain)
-        .map_err(|_| Error::Secret("não foi possível cifrar as senhas".into()))?;
+        .map_err(|_| Error::Secret("could not encrypt the passwords".into()))?;
     let mut out = Vec::with_capacity(MAGIC.len() + 28 + sealed.len());
     out.extend_from_slice(MAGIC);
     out.extend_from_slice(&salt);
@@ -908,7 +907,7 @@ fn open_secrets(blob: &[u8], password: &str) -> Result<Vec<u8>> {
     let rest = blob
         .strip_prefix(MAGIC.as_slice())
         .filter(|r| r.len() > 28)
-        .ok_or_else(|| bad("secrets.bin em formato desconhecido"))?;
+        .ok_or_else(|| bad("secrets.bin has an unknown format"))?;
     let (salt, rest) = rest.split_at(16);
     let (nonce, sealed) = rest.split_at(12);
     ChaCha20Poly1305::new(&derive(password, salt))
@@ -934,14 +933,14 @@ fn import_rclone(
     let existing = match crate::rclone::dump(r) {
         Ok(d) => d,
         Err(e) => {
-            warnings.push(format!("remotes do rclone não foram importados: {e}"));
+            warnings.push(format!("rclone remotes were not imported: {e}"));
             return (0, warnings);
         }
     };
     let mut n = 0;
     for (name, opts) in remotes {
         let Some(kind) = opts.get("type") else {
-            warnings.push(format!("remote '{name}' sem tipo no arquivo"));
+            warnings.push(format!("remote '{name}' has no type in the file"));
             continue;
         };
         let pairs: Vec<String> = opts

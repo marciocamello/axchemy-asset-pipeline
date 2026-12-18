@@ -25,7 +25,7 @@ pub async fn run(ws: &Workspace, cmd: ProjectCmd, json: bool) -> axp_core::Resul
             } else {
                 println!(
                     "{} {}",
-                    if r.result.ok { "ok   " } else { "ATENÇÃO" },
+                    if r.result.ok { "ok   " } else { "ATTENTION" },
                     r.result.summary
                 );
                 for p in &r.result.problems {
@@ -36,7 +36,7 @@ pub async fn run(ws: &Workspace, cmd: ProjectCmd, json: bool) -> axp_core::Resul
                 }
                 if r.result.not_checked_out > 0 {
                     println!(
-                        "  · {} arquivos da versão atual estão só como ponteiro (git lfs pull)",
+                        "  · {} files of the current version are only pointers (git lfs pull)",
                         r.result.not_checked_out
                     );
                 }
@@ -49,16 +49,16 @@ pub async fn run(ws: &Workspace, cmd: ProjectCmd, json: bool) -> axp_core::Resul
             } else {
                 match (p.to_push, p.to_push_bytes) {
                     (Some(n), Some(b)) => println!(
-                        "{n} objetos ({}) faltam no backend {}",
+                        "{n} objects ({}) missing in backend {}",
                         human_bytes(b),
                         p.lfs_url
                     ),
                     _ => println!(
-                        "{} objetos locais serão oferecidos a {}",
+                        "{} local objects will be offered to {}",
                         p.local_objects, p.lfs_url
                     ),
                 }
-                println!("código: {}", p.code.message);
+                println!("code: {}", p.code.message);
                 for s in &p.steps {
                     println!("  - {s}");
                 }
@@ -70,7 +70,7 @@ pub async fn run(ws: &Workspace, cmd: ProjectCmd, json: bool) -> axp_core::Resul
                 print_json(&r);
             } else {
                 println!("{}", r.result.message);
-                println!("código: {}", r.result.plan.code.message);
+                println!("code: {}", r.result.plan.code.message);
             }
         }
         ProjectCmd::History { id, limit } => {
@@ -79,7 +79,7 @@ pub async fn run(ws: &Workspace, cmd: ProjectCmd, json: bool) -> axp_core::Resul
                 print_json(&h);
             } else {
                 if !h.git_repo {
-                    println!("a pasta não é um repositório Git");
+                    println!("the folder is not a Git repository");
                 }
                 for c in &h.commits {
                     println!(
@@ -107,7 +107,7 @@ pub async fn run(ws: &Workspace, cmd: ProjectCmd, json: bool) -> axp_core::Resul
                     println!("  - {s}");
                 }
                 println!(
-                    "Versão {} restaurada em {} ({} objetos LFS, {}).",
+                    "Version {} restored to {} ({} LFS objects, {}).",
                     &r.result.commit[..12.min(r.result.commit.len())],
                     r.result.dest.display(),
                     r.result.objects,
@@ -123,7 +123,7 @@ pub async fn run(ws: &Workspace, cmd: ProjectCmd, json: bool) -> axp_core::Resul
                 print!("{t}");
             }
         }
-        _ => unreachable!("tratado em main"),
+        _ => unreachable!("handled in main"),
     }
     Ok(())
 }

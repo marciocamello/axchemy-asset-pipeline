@@ -207,29 +207,29 @@ pub fn validate_remote(url: &str) -> Result<()> {
     let bad = |why: &str| Err(Error::InvalidRepo(format!("{url}: {why}")));
     let u = url.trim();
     if u.is_empty() || u.len() > 500 {
-        return bad("informe a URL do remoto Git");
+        return bad("enter the URL of the Git remote");
     }
     if u.chars().any(|c| c.is_whitespace() || c.is_control()) {
-        return bad("a URL não pode ter espaços");
+        return bad("the URL cannot have spaces");
     }
     let lower = u.to_ascii_lowercase();
     if let Some(scheme) = SCHEMES.iter().find(|s| lower.starts_with(**s)) {
         let rest = &u[scheme.len()..];
         if rest.is_empty() || rest.starts_with('/') && *scheme != "file://" {
-            return bad("falta o servidor depois de ://");
+            return bad("the server is missing after ://");
         }
         let authority = rest.split('/').next().unwrap_or("");
         if let Some((userinfo, _)) = authority.rsplit_once('@')
             && userinfo.contains(':')
         {
             return bad(
-                "não coloque senha ou token na URL; o Git pede e guarda no gerenciador de credenciais",
+                "do not put a password or token in the URL; Git asks for it and keeps it in the credential manager",
             );
         }
         return Ok(());
     }
     if lower.contains("://") {
-        return bad("use https://, ssh://, git:// ou file://");
+        return bad("use https://, ssh://, git:// or file://");
     }
     if Path::new(u).is_absolute() || u.starts_with("\\\\") {
         return Ok(());
@@ -246,7 +246,7 @@ pub fn validate_remote(url: &str) -> Result<()> {
         }
     }
     bad(
-        "exemplos: https://servidor/dono/jogo.git, git@servidor:dono/jogo.git, ssh://git@servidor/dono/jogo.git",
+        "examples: https://server/owner/game.git, git@server:owner/game.git, ssh://git@server/owner/game.git",
     )
 }
 
@@ -255,7 +255,7 @@ pub fn remote_host(url: &str) -> String {
     let u = url.trim();
     let lower = u.to_ascii_lowercase();
     if lower.starts_with("file://") || Path::new(u).is_absolute() {
-        return "pasta local".into();
+        return "local folder".into();
     }
     if let Some(s) = SCHEMES.iter().find(|s| lower.starts_with(**s)) {
         let authority = u[s.len()..].split('/').next().unwrap_or("");
@@ -546,7 +546,7 @@ mod tests {
             "codeberg.org"
         );
         assert_eq!(remote_host("ssh://git@host.x:22/r.git"), "host.x");
-        assert_eq!(remote_host("file:///X:/r.git"), "pasta local");
+        assert_eq!(remote_host("file:///X:/r.git"), "local folder");
     }
 
     #[test]

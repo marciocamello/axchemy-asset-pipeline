@@ -187,20 +187,20 @@ impl Retention {
         a
     }
 
-    /// "7 diários, 4 semanais, 12 mensais".
+    /// "7 daily, 4 weekly, 12 monthly".
     pub fn describe(&self) -> String {
         let parts: Vec<String> = [
-            (self.keep_last, "último", "últimos"),
-            (self.keep_daily, "diário", "diários"),
-            (self.keep_weekly, "semanal", "semanais"),
-            (self.keep_monthly, "mensal", "mensais"),
+            (self.keep_last, "latest", "latest"),
+            (self.keep_daily, "daily", "daily"),
+            (self.keep_weekly, "weekly", "weekly"),
+            (self.keep_monthly, "monthly", "monthly"),
         ]
         .iter()
         .filter(|(n, _, _)| *n > 0)
         .map(|(n, one, many)| format!("{n} {}", if *n == 1 { one } else { many }))
         .collect();
         if parts.is_empty() {
-            "guardar tudo".into()
+            "keep everything".into()
         } else {
             parts.join(", ")
         }
@@ -337,7 +337,7 @@ impl ResticRunner {
                     }
                     // Linhas de progresso não precisam ficar na memória.
                     if !line.contains("\"message_type\":\"status\"") {
-                        let mut s = sink.lock().expect("saída do restic");
+                        let mut s = sink.lock().expect("restic output");
                         s.push_str(&line);
                         s.push('\n');
                     }
@@ -365,7 +365,7 @@ impl ResticRunner {
         };
         let _ = t_out.join();
         let stderr = t_err.join().unwrap_or_default();
-        let stdout = std::mem::take(&mut *collected.lock().expect("saída do restic"));
+        let stdout = std::mem::take(&mut *collected.lock().expect("restic output"));
         if let Some(op) = &op {
             let ok = status.is_some_and(|s| s.success());
             op.command_done(
@@ -385,7 +385,7 @@ impl ResticRunner {
             }),
             None => Err(Error::Restic {
                 command: describe(args),
-                message: format!("sem resposta em {} s; processo encerrado", limit.as_secs()),
+                message: format!("no answer in {} s; process stopped", limit.as_secs()),
             }),
         }
     }
@@ -456,9 +456,9 @@ impl ResticRunner {
             o.phase(
                 "backup",
                 if dry_run {
-                    "Simular o backup"
+                    "Simulate the backup"
                 } else {
-                    "Enviar ao repositório"
+                    "Send to the repository"
                 },
                 0,
                 0,
@@ -486,7 +486,7 @@ impl ResticRunner {
         }
         last_json::<BackupSummary>(&out.stdout, Some("summary")).ok_or_else(|| Error::Restic {
             command: "restic backup".into(),
-            message: "o restic não devolveu o resumo do backup".into(),
+            message: "restic did not return the backup summary".into(),
         })
     }
 
@@ -502,7 +502,7 @@ impl ResticRunner {
         let mut list: Vec<Snapshot> =
             serde_json::from_str(out.trim()).map_err(|e| Error::Restic {
                 command: "restic snapshots".into(),
-                message: format!("resposta inesperada: {e}"),
+                message: format!("unexpected answer: {e}"),
             })?;
         list.sort_by(|a, b| b.time.cmp(&a.time));
         Ok(list)
@@ -537,7 +537,7 @@ impl ResticRunner {
         )?;
         serde_json::from_str(out.trim()).map_err(|e| Error::Restic {
             command: "restic stats".into(),
-            message: format!("resposta inesperada: {e}"),
+            message: format!("unexpected answer: {e}"),
         })
     }
 
@@ -603,7 +603,7 @@ impl ResticRunner {
             .unwrap_or("[]");
         serde_json::from_str(first).map_err(|e| Error::Restic {
             command: "restic forget".into(),
-            message: format!("resposta inesperada: {e}"),
+            message: format!("unexpected answer: {e}"),
         })
     }
 }
@@ -665,7 +665,7 @@ pub fn classify(repo: &Repo, args: &[&str], out: &ResticOutput) -> Error {
     Error::Restic {
         command: describe(args),
         message: if message.is_empty() {
-            format!("saiu com código {}", code.unwrap_or(-1))
+            format!("exited with code {}", code.unwrap_or(-1))
         } else {
             message
         },
@@ -752,8 +752,8 @@ mod tests {
                 "12"
             ]
         );
-        assert_eq!(r.describe(), "7 diários, 4 semanais, 12 mensais");
-        assert_eq!(Retention::default().describe(), "guardar tudo");
+        assert_eq!(r.describe(), "7 daily, 4 weekly, 12 monthly");
+        assert_eq!(Retention::default().describe(), "keep everything");
     }
 
     #[test]
