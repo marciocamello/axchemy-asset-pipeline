@@ -28,8 +28,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: dtolnay/rust-toolchain@stable
+      # Pinned so a new Rust release cannot turn new clippy lints into red builds overnight;
+      # bump it on purpose (and fix the lints) in its own PR.
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: "1.100.0"
           components: rustfmt, clippy
 
       - uses: Swatinem/rust-cache@v2
