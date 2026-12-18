@@ -32,7 +32,10 @@ without deleting anything.
   unless you ask. Passwords are only included on request, encrypted with your own password.
 - **Light/dark theme** and **English/Portuguese** interface.
 
-## Guides
+## Website and guides
+
+The website, with screenshots, guides and the CLI reference, is at
+<https://marciocamello.github.io/axchemy-asset-pipeline/> (source in [site/](site/README.md)).
 
 Step-by-step tutorials, app and CLI side by side, are in [docs/guides](docs/guides/README.md).
 Start with the one-page [recipe: Git + Google Drive + Restic](docs/guides/recipe-git-gdrive-restic.md).

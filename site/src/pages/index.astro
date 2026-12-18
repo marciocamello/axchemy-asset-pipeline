@@ -1,0 +1,178 @@
+---
+import { Image } from "astro:assets";
+import { screens } from "../components/Screens";
+import "../styles/home.css";
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+const repo = "https://github.com/marciocamello/axchemy-asset-pipeline";
+const featured = screens.slice(0, 7);
+const features = [
+  ["Any Git host for code", "GitHub, GitLab, Forgejo, Gitea, Azure DevOps, Bitbucket, your own server or a plain folder. The app reads the remote; it never pushes code for you."],
+  ["Pluggable LFS backend", "A local bare store, Forgejo/Gitea, GitHub LFS, Azure DevOps or any Batch API server. Migration checks every SHA-256 twice before it touches .lfsconfig."],
+  ["Three backup layers", "The local LFS store, Restic snapshots of it in the cloud, and the project folder itself, uncommitted work included."],
+  ["Cloud remotes via rclone", "Google Drive, S3, R2, B2, SFTP or a disk. Copy only, never sync: nothing is deleted at the destination."],
+  ["Schedules", "Backups and checks run from the Windows Task Scheduler, even with the app closed."],
+  ["Progress, logs, export", "Live progress for long jobs, logs without secrets, and the whole setup in one .axpbackup file for a new PC."],
+];
+const docs = [
+  ["START HERE", "Recipe: Git + Google Drive + Restic", "The whole setup in one page.", "guides/recipe-git-gdrive-restic/"],
+  ["14 GUIDES", "Step-by-step guides", "App and CLI side by side, from first run to restore.", "guides/"],
+  ["REFERENCE", "axp CLI reference", "Every command, flag and the JSON output.", "reference/cli/"],
+  ["PROJECT", "Roadmap, decisions, changelog", "How it is built and what comes next.", "project/roadmap/"],
+];
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AxChemy Asset Pipeline: your game's big files, on storage you control</title>
+<meta name="description" content="Open-source desktop app and CLI for game projects that keep code in Git and binaries in Git LFS: pluggable LFS backends, verified migrations and three backup layers." />
+<link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+<meta property="og:title" content="AxChemy Asset Pipeline" />
+<meta property="og:description" content="Your game's big files, on storage you control." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href={base}>
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="none" stroke="#4FD1B5" stroke-width="2"></rect><path d="M8 19 14 8l6 11M10.5 15h7" fill="none" stroke="#4FD1B5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      AxChemy Asset Pipeline
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#screens">Screenshots</a>
+      <a href={`${base}guides/`}>Guides</a>
+      <a href={`${base}reference/cli/`}>CLI reference</a>
+      <a href={`${base}project/roadmap/`}>Roadmap</a>
+    </nav>
+    <a class="btn ghost small" href={repo}>
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 2.9.8.1-.7.4-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2Z" fill="currentColor"></path></svg>
+      GitHub
+    </a>
+  </div>
+</header>
+
+<main>
+<section class="wrap hero">
+  <div class="hero-text">
+    <p class="pill">open source · MIT OR Apache-2.0 · Windows · pre-0.1.0</p>
+    <h1>Your game's big files, on storage you control.</h1>
+    <p class="lead">A desktop app and CLI for projects that keep code in Git and binaries in Git LFS. Point LFS at your own backend, verify every object, and back it all up in three layers, without rewriting history and without deleting anything.</p>
+    <div class="actions">
+      <a class="btn primary" href={`${base}guides/01-getting-started/`}>Get started</a>
+      <a class="btn ghost" href={repo}>Star on GitHub</a>
+    </div>
+  </div>
+  <figure class="hero-shot">
+    <Image src={screens[1].img} alt={screens[1].alt} widths={[720, 1440]} sizes="(min-width: 1100px) 640px, 100vw" loading="eager" />
+  </figure>
+</section>
+
+<section id="features" class="band">
+  <div class="wrap section">
+    <h2>What it does</h2>
+    <p class="sub">Every button in the app has an <code>axp</code> command next to it, so the same work can be scripted, scheduled or handed to an agent.</p>
+    <div class="cards">
+      {features.map(([t, d]) => (<article class="card"><h3>{t}</h3><p>{d}</p></article>))}
+    </div>
+  </div>
+</section>
+
+<section id="screens" class="wrap section">
+  <h2>Screenshots</h2>
+  <p class="sub">The app with example data. <a href={`${base}screenshots/`}>See all in full size</a>.</p>
+  <div class="tabs" role="tablist" aria-label="Screens">
+    {featured.map((s, i) => (
+      <button type="button" role="tab" id={`tab-${s.id}`} aria-controls={`panel-${s.id}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1}>{s.label}</button>
+    ))}
+  </div>
+  {featured.map((s, i) => (
+    <div class="shot" role="tabpanel" id={`panel-${s.id}`} aria-labelledby={`tab-${s.id}`} hidden={i !== 0}>
+      <Image src={s.img} alt={s.alt} widths={[800, 1600, 2400]} sizes="(min-width: 1260px) 1200px, 100vw" loading={i === 0 ? "eager" : "lazy"} />
+    </div>
+  ))}
+</section>
+
+<section class="band">
+  <div class="wrap section split">
+    <div>
+      <h2>Same work, from the terminal</h2>
+      <p class="sub">Every command takes <code>--json</code> with a stable envelope, plus <code>--verbose</code> and <code>--log-file</code>.</p>
+      <a class="more" href={`${base}reference/cli/`}>Read the CLI reference →</a>
+    </div>
+<pre class="term"><span class="c"># register a project and move its LFS objects</span>
+axp project create mygame --path X:\Projects\MyGame
+axp lfs backend add home --kind local --path X:\LFSStore --init
+axp lfs use mygame home --dry-run
+axp lfs use mygame home
+
+<span class="c"># encrypted backups on Google Drive, every night</span>
+axp remote add drive --kind drive
+axp backup repo add cloud --remote drive --path restic --init
+axp backup job add --project mygame --repo cloud
+axp schedule add --backup proj-mygame --daily 03:00</pre>
+  </div>
+</section>
+
+<section class="wrap section">
+  <h2>Documentation</h2>
+  <div class="cards docs">
+    {docs.map(([k, t, d, href]) => (
+      <a class="card link" href={`${base}${href}`}><span class="kicker">{k}</span><span class="t">{t}</span><span class="d">{d}</span></a>
+    ))}
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap section split">
+    <div>
+      <h2>Safety first</h2>
+      <p class="sub">The code never rewrites Git history and never deletes objects on a backend, a store or a remote. Restores go to a new folder. Restic retention is simulated unless you turn pruning on and confirm. Passwords live in the Windows Credential Manager and are redacted from logs.</p>
+    </div>
+    <div>
+      <h3>Next, for v0.1.0</h3>
+      <ul class="list">
+        <li>Any Git + LFS repository, not only Unreal projects</li>
+        <li>CI and a Windows installer on GitHub Releases</li>
+        <li>Core and CLI messages in English</li>
+      </ul>
+      <a class="more" href={`${base}project/roadmap/`}>Full roadmap →</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap bar">
+    <span>MIT OR Apache-2.0 · © 2026 Marcio Vale and contributors</span>
+    <span class="links"><a href={repo}>GitHub</a><a href={`${repo}/discussions`}>Discussions</a><a href={`${repo}/blob/main/README.pt-BR.md`} lang="pt-BR">Português</a></span>
+  </div>
+</footer>
+
+<script>
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+  function select(tab: HTMLButtonElement) {
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      const panel = document.getElementById(t.getAttribute("aria-controls")!);
+      if (panel) panel.hidden = !on;
+    }
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => select(tab));
+    tab.addEventListener("keydown", (e) => {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) return;
+      const next = tabs[(i + d + tabs.length) % tabs.length];
+      next.focus();
+      select(next);
+    });
+  });
+</script>
+</body>
+</html>
