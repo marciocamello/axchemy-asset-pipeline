@@ -4,7 +4,7 @@ import { Image } from "astro:assets";
 import { screens } from "../components/Screens";
 ---
 <StarlightPage frontmatter={{ title: "Screenshots", description: "The AxChemy Asset Pipeline desktop app, screen by screen, with example data." }}>
-  <p>Every screen of the desktop app, taken with its built-in example data (project <code>MeuJogo</code>, drive <code>X:</code>). Some example values are still in Portuguese, like the core messages (see the roadmap).</p>
+  <p>Every screen of the desktop app, taken with its built-in example data (project <code>MeuJogo</code>, drive <code>X:</code>). Some example values are still in Portuguese (see the roadmap).</p>
   {screens.map((s) => (
     <section>
       <h2 id={s.id}>{s.label}</h2>

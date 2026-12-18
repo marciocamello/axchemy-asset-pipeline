@@ -159,7 +159,9 @@ export const CoreProjectSchema = z.object({
   id: z.string(),
   name: z.string(),
   path: z.string(),
-  uproject: z.string(),
+  /** `generic` (any Git repository) or `unreal` (B-011). Configs before v9 are Unreal. */
+  kind: z.enum(["generic", "unreal"]).default("unreal"),
+  uproject: z.string().optional(),
   engine: z.string().optional(),
   /** `remote`: URL do remoto Git de qualquer servidor (D-036). */
   code: z.object({ remote: z.string().optional(), branch: z.string() }),
@@ -196,11 +198,17 @@ export type CoreMachine = z.infer<typeof CoreMachineSchema>;
 
 export const FolderInspectionSchema = z.object({
   path: z.string(),
-  uproject: z.object({
-    file_name: z.string(),
-    name: z.string(),
-    engine: z.string().nullable().optional(),
-  }),
+  /** Tipo detectado: `unreal` quando a pasta tem um .uproject, senão `generic` (B-011). */
+  kind: z.enum(["generic", "unreal"]),
+  /** Nome sugerido: o do .uproject ou o da pasta. */
+  name: z.string(),
+  uproject: z
+    .object({
+      file_name: z.string(),
+      name: z.string(),
+      engine: z.string().nullable().optional(),
+    })
+    .optional(),
   suggested_id: z.string(),
   registered_as: z.string().optional(),
   /** A pasta é a raiz de um repositório Git; remoto `origin` e branch atual (spec 008). */
@@ -227,6 +235,8 @@ export const NewProjectSchema = z.object({
   /** URL do remoto Git (qualquer servidor). */
   remote: z.string().nullable(),
   branch: z.string().nullable(),
+  /** `null`: o core detecta (com .uproject é Unreal). */
+  kind: z.enum(["generic", "unreal"]).nullable().optional(),
 });
 export type NewProject = z.infer<typeof NewProjectSchema>;
 

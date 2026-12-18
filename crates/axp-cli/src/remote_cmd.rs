@@ -14,72 +14,72 @@ use crate::{human_bytes, print_json};
 
 #[derive(Debug, Subcommand)]
 pub enum RemoteCmd {
-    /// Versão do rclone e qual rclone.conf está em uso
+    /// rclone version and which rclone.conf is in use
     Info,
-    /// Lista os remotes do rclone.conf (sem segredos)
+    /// Lists the remotes in rclone.conf (without secrets)
     List,
-    /// Mostra um remote (sem segredos)
+    /// Shows a remote (without secrets)
     Show { name: String },
-    /// Cadastra um remote: drive, sftp, s3 (AWS, R2, B2...) ou local (pasta)
+    /// Adds a remote: drive, sftp, s3 (AWS, R2, B2...) or local (folder)
     Add {
         name: String,
-        /// drive, sftp, s3 ou local
+        /// drive, sftp, s3 or local
         #[arg(long)]
         kind: String,
-        /// Campo do rclone, repetível: --set host=sftp.example.com --set user=backup
-        #[arg(long = "set", value_name = "CAMPO=VALOR")]
+        /// rclone field, repeatable: --set host=sftp.example.com --set user=backup
+        #[arg(long = "set", value_name = "FIELD=VALUE")]
         set: Vec<String>,
-        /// Lê o valor de um campo secreto da entrada padrão (fora do histórico do shell)
-        #[arg(long = "secret-stdin", value_name = "CAMPO")]
+        /// Reads the value of a secret field from standard input (out of the shell history)
+        #[arg(long = "secret-stdin", value_name = "FIELD")]
         secret_stdin: Vec<String>,
-        /// Pasta dentro do remote onde o app grava (ex.: AxChemyBackups)
+        /// Folder inside the remote where the app writes (e.g. AxChemyBackups)
         #[arg(long)]
         root: Option<String>,
-        /// Client OAuth do Drive em modo Teste (token vale 7 dias)
+        /// Drive OAuth client in Testing mode (token lasts 7 days)
         #[arg(long)]
         oauth_test_mode: bool,
     },
-    /// Altera campos e limites; campo secreto em branco mantém o atual
+    /// Changes fields and limits; a blank secret field keeps the current one
     Set {
         name: String,
-        #[arg(long = "set", value_name = "CAMPO=VALOR")]
+        #[arg(long = "set", value_name = "FIELD=VALUE")]
         set: Vec<String>,
-        #[arg(long = "secret-stdin", value_name = "CAMPO")]
+        #[arg(long = "secret-stdin", value_name = "FIELD")]
         secret_stdin: Vec<String>,
-        /// Pasta raiz ("" tira)
+        /// Root folder ("" removes it)
         #[arg(long)]
         root: Option<String>,
-        /// Transferências paralelas (1–32)
+        /// Parallel transfers (1–32)
         #[arg(long)]
         transfers: Option<u32>,
-        /// Limite de banda no formato do rclone: off, 5M, "08:00,5M 23:00,off"
+        /// Bandwidth limit in rclone format: off, 5M, "08:00,5M 23:00,off"
         #[arg(long)]
         bwlimit: Option<String>,
-        /// Teto de upload em 24 h: 700G, off
+        /// Upload cap in 24 h: 700G, off
         #[arg(long)]
         daily_cap: Option<String>,
         /// true/false
         #[arg(long)]
         oauth_test_mode: Option<bool>,
     },
-    /// Tira do rclone.conf; nada é apagado no destino
+    /// Removes it from rclone.conf; nothing is deleted at the destination
     Remove { name: String },
-    /// Testa a conexão listando a pasta raiz
+    /// Tests the connection by listing the root folder
     Test { name: String },
-    /// Espaço, uploads nas últimas 24 h e estado do token
+    /// Space, uploads in the last 24 h and token state
     Status { name: String },
-    /// Abre o navegador para autorizar um Google Drive e grava o token
+    /// Opens the browser to authorize a Google Drive and saves the token
     Authorize { name: String },
-    /// Copia uma pasta local para o remote (rclone copy; nunca apaga no destino)
+    /// Copies a local folder to the remote (rclone copy; never deletes at the destination)
     Copy {
-        /// Pasta de origem
+        /// Source folder
         src: PathBuf,
-        /// Remote de destino
+        /// Destination remote
         name: String,
-        /// Subpasta dentro da pasta raiz do remote
+        /// Subfolder inside the remote's root folder
         #[arg(long)]
         to: Option<String>,
-        /// Só simula
+        /// Only simulates
         #[arg(long)]
         dry_run: bool,
     },
@@ -92,7 +92,7 @@ fn parse_sets(
     let mut fields = BTreeMap::new();
     for kv in set {
         let (k, v) = kv.split_once('=').ok_or_else(|| {
-            axp_core::Error::InvalidRemote(format!("'{kv}' não está no formato CAMPO=VALOR"))
+            axp_core::Error::InvalidRemote(format!("'{kv}' is not in the FIELD=VALUE format"))
         })?;
         fields.insert(k.trim().to_string(), v.to_string());
     }
@@ -102,7 +102,7 @@ fn parse_sets(
         let value = lines
             .next()
             .transpose()
-            .map_err(|e| axp_core::Error::InvalidRemote(format!("entrada padrão: {e}")))?
+            .map_err(|e| axp_core::Error::InvalidRemote(format!("standard input: {e}")))?
             .unwrap_or_default();
         fields.insert(key, value.trim_end_matches(['\r', '\n']).to_string());
     }
@@ -128,11 +128,11 @@ fn print_view(v: &RemoteView) {
         println!("{k:<11} {val}");
     }
     for (k, set) in &v.secrets {
-        println!("{k:<11} {}", if *set { "definido" } else { "não definido" });
+        println!("{k:<11} {}", if *set { "definido" } else { "not set" });
     }
     let s = &v.settings;
     println!(
-        "limites:    {} transferências · banda {} · teto 24 h {}",
+        "limits:     {} transfers · bandwidth {} · 24 h cap {}",
         s.transfers, s.bwlimit, s.daily_cap
     );
     if let Some(t) = token_label(v) {
@@ -140,7 +140,7 @@ fn print_view(v: &RemoteView) {
     }
     if let Some(t) = &s.last_test {
         println!(
-            "último teste: {} · {} ms · {}",
+            "last test:  {} · {} ms · {}",
             status_label(t.status),
             t.ms,
             t.at
@@ -151,9 +151,9 @@ fn print_view(v: &RemoteView) {
 fn status_label(s: TestStatus) -> &'static str {
     match s {
         TestStatus::Ok => "ok",
-        TestStatus::OkEmpty => "ok (pasta raiz ainda não existe)",
+        TestStatus::OkEmpty => "ok (root folder does not exist yet)",
         TestStatus::Auth => "credencial",
-        TestStatus::Unreachable => "fora do ar",
+        TestStatus::Unreachable => "unreachable",
         TestStatus::Error => "erro",
     }
 }
@@ -167,12 +167,12 @@ pub async fn run(ws: &Workspace, cmd: RemoteCmd, json: bool) -> axp_core::Result
             } else {
                 match (&info.version, &info.error) {
                     (Some(v), _) => println!("{v}"),
-                    (None, Some(e)) => println!("rclone indisponível: {}", e.message),
+                    (None, Some(e)) => println!("rclone unavailable: {}", e.message),
                     _ => {}
                 }
                 match &info.config {
                     Some(p) => println!("rclone.conf: {}", p.display()),
-                    None => println!("rclone.conf: o padrão do rclone (`rclone config file`)"),
+                    None => println!("rclone.conf: rclone's default (`rclone config file`)"),
                 }
             }
         }
@@ -181,7 +181,7 @@ pub async fn run(ws: &Workspace, cmd: RemoteCmd, json: bool) -> axp_core::Result
             if json {
                 print_json(&list);
             } else if list.is_empty() {
-                println!("Nenhum remote no rclone.conf. Cadastre com `axp remote add`.");
+                println!("No remotes in rclone.conf. Add one with `axp remote add`.");
             } else {
                 for v in list {
                     println!(
@@ -224,17 +224,17 @@ pub async fn run(ws: &Workspace, cmd: RemoteCmd, json: bool) -> axp_core::Result
                 print_json(&done);
             } else {
                 println!(
-                    "Remote '{}' cadastrado ({}).",
+                    "Remote '{}' added ({}).",
                     done.remote.name, done.remote.base
                 );
                 if done.remote.kind == axp_core::remote::RemoteKind::Drive {
                     println!(
-                        "Autorize no navegador: axp remote authorize {}",
+                        "Authorize it in the browser: axp remote authorize {}",
                         done.remote.name
                     );
                 }
                 if let Some(w) = done.warning {
-                    eprintln!("aviso: {w}");
+                    eprintln!("warning: {w}");
                 }
             }
         }
@@ -265,7 +265,7 @@ pub async fn run(ws: &Workspace, cmd: RemoteCmd, json: bool) -> axp_core::Result
             } else {
                 println!("Remote '{}' atualizado.", done.remote.name);
                 if let Some(w) = done.warning {
-                    eprintln!("aviso: {w}");
+                    eprintln!("warning: {w}");
                 }
             }
         }
@@ -275,7 +275,7 @@ pub async fn run(ws: &Workspace, cmd: RemoteCmd, json: bool) -> axp_core::Result
                 print_json(&done);
             } else {
                 println!(
-                    "Remote '{}' tirado do rclone.conf. Nada foi apagado no destino.",
+                    "Remote '{}' removed from rclone.conf. Nothing was deleted at the destination.",
                     done.name
                 );
             }
@@ -296,20 +296,20 @@ pub async fn run(ws: &Workspace, cmd: RemoteCmd, json: bool) -> axp_core::Result
                 println!("{}  ({})", st.remote.name, st.remote.base);
                 match &st.usage {
                     Some(u) => println!(
-                        "espaço:     {} usados de {}",
+                        "space:      {} used of {}",
                         u.used.map(human_bytes).unwrap_or_else(|| "?".into()),
                         u.total.map(human_bytes).unwrap_or_else(|| "?".into())
                     ),
                     None => println!(
-                        "espaço:     {}",
-                        st.usage_note.as_deref().unwrap_or("não informado")
+                        "space:      {}",
+                        st.usage_note.as_deref().unwrap_or("not reported")
                     ),
                 }
                 println!(
                     "upload 24h: {}{}",
                     human_bytes(st.uploaded_24h),
                     st.cap
-                        .map(|c| format!(" de {}", human_bytes(c)))
+                        .map(|c| format!(" of {}", human_bytes(c)))
                         .unwrap_or_default()
                 );
                 if let Some(t) = token_label(&st.remote) {
@@ -319,13 +319,13 @@ pub async fn run(ws: &Workspace, cmd: RemoteCmd, json: bool) -> axp_core::Result
         }
         RemoteCmd::Authorize { name } => {
             if !json {
-                eprintln!("Abrindo o navegador para autorizar '{name}' (até 5 minutos)...");
+                eprintln!("Opening the browser to authorize '{name}' (up to 5 minutes)...");
             }
             let done = ws.authorize_remote(&name).await?;
             if json {
                 print_json(&done);
             } else {
-                println!("Token gravado. {}", done.remote.token.message);
+                println!("Token saved. {}", done.remote.token.message);
             }
         }
         RemoteCmd::Copy {
@@ -341,20 +341,20 @@ pub async fn run(ws: &Workspace, cmd: RemoteCmd, json: bool) -> axp_core::Result
                 print_json(&done);
             } else {
                 println!(
-                    "{}{} arquivos, {} → {}{}",
-                    if dry_run { "Simulação: " } else { "" },
+                    "{}{} files, {} → {}{}",
+                    if dry_run { "Dry run: " } else { "" },
                     done.outcome.files,
                     human_bytes(done.outcome.bytes),
                     done.dest,
                     if done.outcome.cap_reached {
-                        " (parou no teto de 24 h)"
+                        " (stopped at the 24 h cap)"
                     } else {
                         ""
                     }
                 );
                 println!("{}", done.outcome.rclone);
                 if let Some(w) = done.warning {
-                    eprintln!("aviso: {w}");
+                    eprintln!("warning: {w}");
                 }
             }
         }

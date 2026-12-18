@@ -1,0 +1,158 @@
+# Builds the Windows installer when a version tag is pushed (git tag v0.1.0 && git push origin v0.1.0)
+# and publishes it as a DRAFT GitHub Release: the owner reviews the notes and publishes it.
+#
+# Assets:
+# - *_x64-setup.exe                              NSIS installer (per user, no admin), with axp.exe
+# - *_x64_en-US.msi                              MSI installer, with axp.exe
+# - axp-<version>-x86_64-pc-windows-msvc.zip     the axp CLI alone
+# - SHA256SUMS.txt                               SHA-256 of every file above
+#
+# A pull request that changes this workflow or the Tauri config builds everything as a dry run
+# (workflow artifact only, no release).
+#
+# Not signed yet (docs/ROADMAP.md): Windows SmartScreen warns on the first run.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - "apps/desktop/src-tauri/tauri.conf.json"
+      - "apps/desktop/src-tauri/tauri.release.json"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to build (e.g. v0.1.0)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  TARGET: x86_64-pc-windows-msvc
+
+jobs:
+  build:
+    name: Windows installer
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Resolve the tag
+        id: tag
+        shell: pwsh
+        run: |
+          $event = "${{ github.event_name }}"
+          if ($event -eq "pull_request") {
+            "tag=" >> $env:GITHUB_OUTPUT
+            "ref=${{ github.event.pull_request.head.sha }}" >> $env:GITHUB_OUTPUT
+            "publish=false" >> $env:GITHUB_OUTPUT
+            exit 0
+          }
+          $tag = if ($event -eq "workflow_dispatch") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
+          if ($tag -notmatch '^v\d+\.\d+\.\d+$') { throw "Tag '$tag' is not vX.Y.Z" }
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "ref=$tag" >> $env:GITHUB_OUTPUT
+          "publish=true" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ steps.tag.outputs.ref }}
+
+      # One version everywhere: Cargo workspace, package.json and tauri.conf.json (and the tag).
+      - name: Check the version
+        id: version
+        shell: pwsh
+        run: |
+          $cargo = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          $pkg = (Get-Content apps/desktop/package.json -Raw | ConvertFrom-Json).version
+          $tauri = (Get-Content apps/desktop/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $tag = "${{ steps.tag.outputs.tag }}"
+          "Cargo.toml=$cargo package.json=$pkg tauri.conf.json=$tauri tag=$tag"
+          if ($pkg -ne $cargo -or $tauri -ne $cargo) { throw "The three versions must be equal" }
+          if ($tag -and $tag -ne "v$cargo") { throw "Tag $tag does not match version $cargo" }
+          "version=$cargo" >> $env:GITHUB_OUTPUT
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100.0"
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/desktop/pnpm-lock.yaml
+
+      - name: Build axp.exe
+        run: cargo build --release --locked -p axp-cli
+
+      # Tauri copies binaries/axp-<target>.exe next to the app as axp.exe (externalBin), which is
+      # where the app looks for it first (settings.rs, D-034).
+      - name: Put axp.exe next to the app
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force apps/desktop/src-tauri/binaries | Out-Null
+          Copy-Item target/release/axp.exe "apps/desktop/src-tauri/binaries/axp-$env:TARGET.exe"
+
+      - name: Build the installers
+        working-directory: apps/desktop
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm tauri build --config src-tauri/tauri.release.json
+
+      - name: Collect the assets and checksums
+        shell: pwsh
+        run: |
+          $v = "${{ steps.version.outputs.version }}"
+          $out = New-Item -ItemType Directory -Force release-assets
+          Copy-Item target/release/bundle/nsis/*.exe $out
+          Copy-Item target/release/bundle/msi/*.msi $out
+          $cli = New-Item -ItemType Directory -Force "axp-$v"
+          Copy-Item target/release/axp.exe, LICENSE-MIT, LICENSE-APACHE, README.md $cli
+          Compress-Archive -Path "$cli/*" -DestinationPath "$out/axp-$v-$env:TARGET.zip"
+          Push-Location $out
+          Get-ChildItem -File | Sort-Object Name | ForEach-Object {
+            "{0}  {1}" -f (Get-FileHash $_.Name -Algorithm SHA256).Hash.ToLower(), $_.Name
+          } | Set-Content -Encoding utf8NoBOM SHA256SUMS.txt
+          Get-Content SHA256SUMS.txt
+          Pop-Location
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: axchemy-${{ steps.version.outputs.version }}-windows
+          path: release-assets/*
+          if-no-files-found: error
+
+      # Never touches a release that already exists: delete the draft by hand to rebuild it.
+      - name: Draft the GitHub Release
+        if: steps.tag.outputs.publish == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $tag = "${{ steps.tag.outputs.tag }}"
+          $v = "${{ steps.version.outputs.version }}"
+          gh release view $tag --repo "${{ github.repository }}" *> $null
+          if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists; delete the draft to rebuild it" }
+          $notes = @(
+            "AxChemy Asset Pipeline $v for Windows 10/11 (x64).",
+            "",
+            "- **Installer**: the ``-setup.exe`` (installs for the current user, no admin) or the ``.msi``. Both include the ``axp`` CLI next to the app.",
+            "- **CLI only**: ``axp-$v-$env:TARGET.zip``.",
+            "- Needs Git for Windows with Git LFS; rclone and restic for remotes and backups (the app checks them in Settings > Tools).",
+            "- Not code-signed yet: Windows SmartScreen warns on the first run (More info > Run anyway). Compare the files with ``SHA256SUMS.txt``.",
+            "",
+            "What changed: [docs/CHANGELOG.md](https://github.com/${{ github.repository }}/blob/$tag/docs/CHANGELOG.md)."
+          ) -join "`n"
+          $files = (Get-ChildItem release-assets -File).FullName
+          gh release create $tag @files --repo "${{ github.repository }}" --draft --verify-tag --title "AxChemy Asset Pipeline $v" --notes $notes

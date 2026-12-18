@@ -70,9 +70,9 @@ export const common: Record<string, string> = {
   "Cadastrar onde ficam os arquivos grandes": "Set up where large files are stored",
   "Um backend LFS. O mais simples é um store local numa pasta de outro disco.":
     "An LFS backend. The simplest is a local store in a folder on another drive.",
-  "Registrar um projeto Unreal": "Register an Unreal project",
-  "Escolha a pasta; o app lê o .uproject e o remoto Git.":
-    "Choose the folder; the app reads the .uproject and the Git remote.",
+  "Registrar um projeto": "Register a project",
+  "Escolha a pasta; o app lê o remoto Git e, no Unreal, o .uproject.":
+    "Choose the folder; the app reads the Git remote and, for Unreal, the .uproject.",
   "Cadastrar um destino de backup": "Add a backup destination",
   "Um remote: Google Drive, NAS por SFTP, S3 ou uma pasta.":
     "A remote: Google Drive, NAS over SFTP, S3 or a folder.",
@@ -111,10 +111,10 @@ export const common: Record<string, string> = {
   "+ Novo projeto": "+ New project",
   Atenção: "Attention",
   "Ver todos": "View all",
-  "Nenhum projeto registrado ainda. Escolha a pasta de um projeto Unreal: o app lê o .uproject e o remoto Git, sem alterar nada.":
-    "No projects registered yet. Choose an Unreal project folder: the app reads the .uproject and the Git remote without changing anything.",
+  "Nenhum projeto registrado ainda. Escolha a pasta de um repositório Git ou de um projeto Unreal: o app lê o remoto Git (e o .uproject), sem alterar nada.":
+    "No projects registered yet. Choose the folder of a Git repository or an Unreal project: the app reads the Git remote (and the .uproject) without changing anything.",
   "Ou pela CLI:": "Or with the CLI:",
-  "pasta do projeto Unreal": "Unreal project folder",
+  "pasta do projeto": "project folder",
   Projeto: "Project",
   Código: "Code",
   Estado: "Status",
@@ -136,8 +136,9 @@ export const common: Record<string, string> = {
   "Backup falhou": "Backup failed",
   "Carregando os projetos…": "Loading projects…",
   "Nenhum projeto ainda": "No projects yet",
-  "Registre a pasta de um projeto Unreal pelo assistente ou pela CLI:":
-    "Register an Unreal project folder with the wizard or the CLI:",
+  "Registre a pasta de um repositório Git ou de um projeto Unreal pelo assistente ou pela CLI:":
+    "Register the folder of a Git repository or an Unreal project with the wizard or the CLI:",
+  "Repositório Git + LFS": "Git + LFS repository",
   "1 projeto": "1 project",
   "{n} projetos": "{n} projects",
   "Buscar projeto": "Search projects",

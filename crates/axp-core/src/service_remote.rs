@@ -278,18 +278,18 @@ impl Workspace {
             }
             if kind == RemoteKind::Other {
                 return Err(Error::InvalidRemote(format!(
-                    "o app não edita campos do tipo {}; use `rclone config`",
+                    "the app does not edit fields of type {}; use `rclone config`",
                     opts.get("type").cloned().unwrap_or_default()
                 )));
             }
             if !kind.fields().iter().any(|(a, _)| a == k) {
                 return Err(Error::InvalidRemote(format!(
-                    "campo '{k}' não existe para o tipo {}",
+                    "field '{k}' does not exist for type {}",
                     kind.as_str()
                 )));
             }
             if kind == RemoteKind::Sftp && k == "port" && v.parse::<u16>().is_err() {
-                return Err(Error::InvalidRemote(format!("porta '{v}' inválida")));
+                return Err(Error::InvalidRemote(format!("invalid port '{v}'")));
             }
             changes.push((k.clone(), v.to_string()));
         }
@@ -327,7 +327,7 @@ impl Workspace {
                 NewActivity {
                     status: ActivityStatus::Ok,
                     action: "remote set".into(),
-                    detail: format!("{} · configuração alterada", upd.name),
+                    detail: format!("{} · settings changed", upd.name),
                     cli: cli.clone(),
                 },
                 &now(),
@@ -355,7 +355,9 @@ impl Workspace {
                 NewActivity {
                     status: ActivityStatus::Info,
                     action: "remote remove".into(),
-                    detail: format!("{name} · tirado do rclone.conf, nada apagado no destino"),
+                    detail: format!(
+                        "{name} · removed from rclone.conf, nothing deleted at the destination"
+                    ),
                     cli: cli.clone(),
                 },
                 &now(),
@@ -411,11 +413,11 @@ impl Workspace {
         let n = name.to_string();
         let (usage, usage_note) = match blocking(move || rclone::about(&r, &n)).await {
             Ok(Some(u)) => (Some(u), None),
-            Ok(None) => (None, Some("o serviço não informa espaço".to_string())),
+            Ok(None) => (None, Some("the service does not report space".to_string())),
             // Mensagem curta, no mesmo vocabulário do teste de conexão.
             Err(Error::Rclone { message, .. }) => {
                 let (_, short) = rclone::classify(&message, false);
-                (None, Some(format!("não consultado: {short}")))
+                (None, Some(format!("not checked: {short}")))
             }
             Err(e) => (None, Some(e.to_string())),
         };
@@ -444,7 +446,7 @@ impl Workspace {
         let opts = self.options(name).await?;
         if opts.get("type").map(String::as_str) != Some("drive") {
             return Err(Error::InvalidRemote(format!(
-                "'{name}' não é Google Drive; só remotes drive são autorizados pelo navegador"
+                "'{name}' is not Google Drive; only drive remotes are authorized in the browser"
             )));
         }
         // Sem client próprio, o rclone usa o cliente compartilhado (D-038).
@@ -575,22 +577,20 @@ impl Workspace {
             }
             .await;
             if let Err(e) = rec {
-                warning = Some(format!(
-                    "cópia feita, mas o total de 24 h não foi gravado: {e}"
-                ));
+                warning = Some(format!("copy done, but the 24 h total was not saved: {e}"));
             }
         }
         let detail = format!(
-            "{} → {dest} · {} arquivos, {}{}{}",
+            "{} → {dest} · {} files, {}{}{}",
             src.display(),
             outcome.files,
             human(outcome.bytes),
             if outcome.cap_reached {
-                " · parou no teto de 24 h"
+                " · stopped at the 24 h cap"
             } else {
                 ""
             },
-            if dry_run { " · simulação" } else { "" }
+            if dry_run { " · dry run" } else { "" }
         );
         if let Some(w) = self
             .log(

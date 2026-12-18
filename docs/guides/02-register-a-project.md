@@ -1,21 +1,24 @@
 # 2. Register a project
 
-**Goal:** your Unreal project registered in AxChemy, with the Git remote of its code.
+**Goal:** your project registered in AxChemy, with the Git remote of its code.
 
-> Today a project must be an Unreal Engine folder (it needs a `.uproject`). Any Git + LFS
-> repository is the first item on the [roadmap](../ROADMAP.md).
+A project is any folder at the root of a Git repository (kind **generic**). If the folder has a
+`.uproject`, it is registered as an **Unreal** project and the app also reads the engine
+version.
 
 ## Before you start
 
-- The project folder is a Git repository (`git init` or a clone). It does not need LFS yet.
+- The project folder is the root of a Git repository (`git init` or a clone). It does not need
+  LFS yet. (An Unreal project folder is accepted even before `git init`.)
 - Code can live on **any** Git host: GitHub, GitLab, Forgejo/Gitea, Azure DevOps, Bitbucket, your
   own server or a plain folder. AxChemy reads the remote; it never pushes code for you.
 
 ## In the app
 
 1. **New project** (left menu).
-2. **Source:** choose the project folder. The app reads the `.uproject`, the `origin` remote and
-   the current branch.
+2. **Source:** choose the project folder. The app shows the detected kind (Git repository or
+   Unreal project), reads the `origin` remote and the current branch and, for Unreal, the
+   `.uproject`.
 3. **Code:** check the id (short, lowercase, e.g. `mygame`), the display name, the Git remote URL
    and the main branch.
 4. **LFS backend:** pick where the binaries go, or create one right there with
@@ -33,6 +36,8 @@
 
 ```powershell
 axp project create mygame --path X:\Projects\MyGame --remote git@git.example.com:team/mygame.git
+axp project create site --path X:\Projects\website           # any Git repository: kind generic
+axp project create mygame2 --path X:\Projects\MyGame2 --kind generic   # Unreal folder, but as generic
 axp project list
 axp project show mygame
 ```

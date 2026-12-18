@@ -67,6 +67,36 @@ impl Sandbox {
 }
 
 #[test]
+fn qualquer_repositorio_git_vira_projeto_generico() {
+    let s = Sandbox::new();
+    let dir = s.dir.path().join("projetos").join("docs-site");
+    std::fs::create_dir_all(dir.join(".git")).unwrap();
+    let path = dir.to_string_lossy().to_string();
+    let (ok, v) = s.json(&["project", "create", "site", "--path", &path]);
+    assert!(ok, "{v}");
+    assert_eq!(v["data"]["project"]["kind"], "generic");
+    assert_eq!(v["data"]["project"]["name"], "docs-site");
+    assert!(v["data"]["project"].get("uproject").is_none());
+
+    // An Unreal project can be registered as generic on purpose.
+    let u = s.unreal_project("Jogo");
+    let (ok, v) = s.json(&[
+        "project",
+        "create",
+        "jogo",
+        "--path",
+        &u.to_string_lossy(),
+        "--kind",
+        "generic",
+    ]);
+    assert!(!ok);
+    assert_eq!(v["error"]["code"], "not_a_git_repo");
+    let (ok, v) = s.json(&["project", "create", "jogo", "--path", &u.to_string_lossy()]);
+    assert!(ok, "{v}");
+    assert_eq!(v["data"]["project"]["kind"], "unreal");
+}
+
+#[test]
 fn home_usa_axp_home() {
     let s = Sandbox::new();
     let (ok, v) = s.json(&["home"]);
@@ -141,6 +171,17 @@ fn erros_tem_codigo_e_saida_diferente_de_zero() {
     let vazio = s.dir.path().join("vazio");
     std::fs::create_dir_all(&vazio).unwrap();
     let (ok, v) = s.json(&["project", "create", "x", "--path", &vazio.to_string_lossy()]);
+    assert!(!ok);
+    assert_eq!(v["error"]["code"], "not_a_git_repo");
+    let (ok, v) = s.json(&[
+        "project",
+        "create",
+        "x",
+        "--path",
+        &vazio.to_string_lossy(),
+        "--kind",
+        "unreal",
+    ]);
     assert!(!ok);
     assert_eq!(v["error"]["code"], "no_uproject");
 

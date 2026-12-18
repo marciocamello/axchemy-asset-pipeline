@@ -38,7 +38,7 @@ pub fn read(file: &Path) -> Result<Option<PathBuf>> {
         Err(e) => return Err(Error::io(file, e)),
     };
     let loc: Location = serde_json::from_slice(crate::config::strip_bom(&text))
-        .map_err(|e| Error::InvalidHome(format!("{} inválido: {e}", file.display())))?;
+        .map_err(|e| Error::InvalidHome(format!("{} is invalid: {e}", file.display())))?;
     Ok(Some(loc.data_dir).filter(|d| !d.as_os_str().is_empty()))
 }
 
@@ -56,7 +56,7 @@ fn write_raw(file: &Path, dir: &Path) -> Result<()> {
     let text = serde_json::to_string_pretty(&Location {
         data_dir: dir.to_path_buf(),
     })
-    .expect("serializar localização");
+    .expect("serialize location");
     std::fs::write(file, text + "\n").map_err(|e| Error::io(file, e))
 }
 

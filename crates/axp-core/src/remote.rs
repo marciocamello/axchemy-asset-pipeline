@@ -42,7 +42,7 @@ impl RemoteKind {
             "s3" | "r2" | "b2" => Ok(Self::S3),
             "local" | "alias" => Ok(Self::Local),
             other => Err(Error::InvalidRemote(format!(
-                "tipo '{other}' não suportado; use drive, sftp, s3 ou local"
+                "kind '{other}' is not supported; use drive, sftp, s3 or local"
             ))),
         }
     }
@@ -238,7 +238,7 @@ pub fn validate_name(name: &str) -> Result<()> {
         Ok(())
     } else {
         Err(Error::InvalidRemote(format!(
-            "nome '{name}' inválido: use até 40 letras, dígitos, '-', '_' ou '.', começando por letra ou dígito"
+            "invalid name '{name}': use up to 40 letters, digits, '-', '_' or '.', starting with a letter or digit"
         )))
     }
 }
@@ -251,7 +251,7 @@ pub fn parse_size(s: &str) -> Result<Option<u64>> {
     }
     let bad = || {
         Error::InvalidRemote(format!(
-            "tamanho '{s}' inválido; use por exemplo 700G, 512M ou off"
+            "invalid size '{s}'; use for example 700G, 512M or off"
         ))
     };
     let (num, unit) = match t.char_indices().find(|(_, c)| c.is_ascii_alphabetic()) {
@@ -283,7 +283,7 @@ pub fn parse_size(s: &str) -> Result<Option<u64>> {
 pub fn validate_bwlimit(s: &str) -> Result<()> {
     let bad = || {
         Error::InvalidRemote(format!(
-            "limite de banda '{s}' inválido; use off, 5M ou uma tabela como 08:00,5M 23:00,off"
+            "invalid bandwidth limit '{s}'; use off, 5M or a table like 08:00,5M 23:00,off"
         ))
     };
     let rate = |r: &str| -> Result<()> {
@@ -326,7 +326,7 @@ pub fn validate_bwlimit(s: &str) -> Result<()> {
 pub fn validate_settings(s: &RemoteSettings) -> Result<()> {
     if !(1..=32).contains(&s.transfers) {
         return Err(Error::InvalidRemote(format!(
-            "transferências paralelas devem ficar entre 1 e 32 (veio {})",
+            "parallel transfers must be between 1 and 32 (got {})",
             s.transfers
         )));
     }
@@ -336,7 +336,7 @@ pub fn validate_settings(s: &RemoteSettings) -> Result<()> {
         && (root.contains("..") || root.contains(':'))
     {
         return Err(Error::InvalidRemote(format!(
-            "pasta raiz '{root}' inválida: sem ':' e sem '..'"
+            "invalid root folder '{root}': no ':' and no '..'"
         )));
     }
     Ok(())
@@ -386,7 +386,7 @@ pub fn create_options(new: &NewRemote) -> Result<(RemoteKind, Vec<(String, Strin
         }
         if !allowed.iter().any(|(a, _)| a == k) {
             return Err(Error::InvalidRemote(format!(
-                "campo '{k}' não existe para o tipo {}",
+                "field '{k}' does not exist for kind {}",
                 kind.as_str()
             )));
         }
@@ -395,7 +395,7 @@ pub fn create_options(new: &NewRemote) -> Result<(RemoteKind, Vec<(String, Strin
     for req in kind.required() {
         if !opts.iter().any(|(k, _)| k == req) {
             return Err(Error::InvalidRemote(format!(
-                "falta o campo '{req}' para o tipo {}",
+                "field '{req}' is missing for kind {}",
                 kind.as_str()
             )));
         }
@@ -407,14 +407,14 @@ pub fn create_options(new: &NewRemote) -> Result<(RemoteKind, Vec<(String, Strin
         && let Some((_, port)) = opts.iter().find(|(k, _)| k == "port")
         && port.parse::<u16>().is_err()
     {
-        return Err(Error::InvalidRemote(format!("porta '{port}' inválida")));
+        return Err(Error::InvalidRemote(format!("invalid port '{port}'")));
     }
     if kind == RemoteKind::Local
         && let Some((_, path)) = opts.iter().find(|(k, _)| k == "remote")
         && !std::path::Path::new(path).is_absolute()
     {
         return Err(Error::InvalidRemote(format!(
-            "a pasta local '{path}' precisa ser um caminho absoluto"
+            "the local folder '{path}' must be an absolute path"
         )));
     }
     Ok((kind, opts))
@@ -509,7 +509,7 @@ pub fn token_info(kind: RemoteKind, s: &RemoteSettings, now: OffsetDateTime) -> 
             state: TokenState::NotTracked,
             expires_at: None,
             hours_left: None,
-            message: "sem prazo acompanhado".into(),
+            message: "no expiry tracked".into(),
         };
     }
     let Some(at) = s
@@ -521,7 +521,7 @@ pub fn token_info(kind: RemoteKind, s: &RemoteSettings, now: OffsetDateTime) -> 
             state: TokenState::Unknown,
             expires_at: None,
             hours_left: None,
-            message: "data da autorização desconhecida; reautorize para o app acompanhar o prazo"
+            message: "authorization date unknown; authorize again so the app can track the expiry"
                 .into(),
         };
     };
@@ -530,25 +530,25 @@ pub fn token_info(kind: RemoteKind, s: &RemoteSettings, now: OffsetDateTime) -> 
     let (state, message) = if left <= 0 {
         (
             TokenState::Expired,
-            "token vencido; reautorize no navegador".to_string(),
+            "token expired; authorize again in the browser".to_string(),
         )
     } else if left <= WARN_DAYS * 24 {
         let msg = if left >= 24 {
             // Arredonda para o dia mais próximo: 40 h → 2 dias, 30 h → 1 dia.
             let days = (left + 12) / 24;
             if days == 1 {
-                "token expira em 1 dia".to_string()
+                "token expires in 1 day".to_string()
             } else {
-                format!("token expira em {days} dias")
+                format!("token expires in {days} days")
             }
         } else {
-            format!("token expira em {left} h")
+            format!("token expires in {left} h")
         };
         (TokenState::Expiring, msg)
     } else {
         (
             TokenState::Ok,
-            format!("token válido por mais {} dias", left / 24),
+            format!("token valid for {} more days", left / 24),
         )
     };
     TokenInfo {
@@ -709,12 +709,12 @@ mod tests {
         s.authorized_at = Some("2026-12-10T12:00:00Z".into());
         let t = token_info(RemoteKind::Drive, &s, now);
         assert_eq!(t.state, TokenState::Expiring);
-        assert_eq!(t.message, "token expira em 2 dias");
+        assert_eq!(t.message, "token expires in 2 days");
 
         s.authorized_at = Some("2026-12-08T13:00:00Z".into());
         let t = token_info(RemoteKind::Drive, &s, now);
         assert_eq!(t.state, TokenState::Expiring);
-        assert_eq!(t.message, "token expira em 1 h");
+        assert_eq!(t.message, "token expires in 1 h");
 
         s.authorized_at = Some("2026-12-08T12:00:00Z".into());
         assert_eq!(

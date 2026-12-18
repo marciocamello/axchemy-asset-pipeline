@@ -138,7 +138,7 @@ export function OverviewPage() {
             <div className="flex flex-col gap-3 px-5 pt-2 pb-5">
               <div className="text-sm text-ax-text-2">
                 {t(
-                  "Nenhum projeto registrado ainda. Escolha a pasta de um projeto Unreal: o app lê o .uproject e o remoto Git, sem alterar nada.",
+                  "Nenhum projeto registrado ainda. Escolha a pasta de um repositório Git ou de um projeto Unreal: o app lê o remoto Git (e o .uproject), sem alterar nada.",
                 )}
               </div>
               <Button asChild className="self-start">
@@ -146,7 +146,7 @@ export function OverviewPage() {
               </Button>
               <div className="text-xs text-ax-faint">{t("Ou pela CLI:")}</div>
               <CodeBlock>
-                axp project create &lt;id&gt; --path &lt;{t("pasta do projeto Unreal")}&gt; --remote &lt;url&gt;
+                axp project create &lt;id&gt; --path &lt;{t("pasta do projeto")}&gt; --remote &lt;url&gt;
               </CodeBlock>
             </div>
           ) : (

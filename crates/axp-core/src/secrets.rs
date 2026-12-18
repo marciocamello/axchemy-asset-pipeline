@@ -51,11 +51,11 @@ impl SecretStore {
         match self {
             SecretStore::Windows => SecretStoreInfo {
                 kind: "windows",
-                label: "Gerenciador de Credenciais do Windows".into(),
+                label: "Windows Credential Manager".into(),
             },
             SecretStore::File(p) => SecretStoreInfo {
                 kind: "file",
-                label: format!("{} (arquivo na pasta de dados)", p.display()),
+                label: format!("{} (file in the data folder)", p.display()),
             },
         }
     }
@@ -69,7 +69,7 @@ impl SecretStore {
 
     pub fn set(&self, key: &str, value: &str) -> Result<()> {
         if value.is_empty() {
-            return Err(Error::Secret("senha vazia".into()));
+            return Err(Error::Secret("empty password".into()));
         }
         match self {
             SecretStore::Windows => win::write(&format!("{PREFIX}{key}"), value),
@@ -99,7 +99,7 @@ impl SecretStore {
 fn read_file(p: &Path) -> Result<BTreeMap<String, String>> {
     match std::fs::read_to_string(p) {
         Ok(text) => serde_json::from_str(&text)
-            .map_err(|e| Error::Secret(format!("{} inválido: {e}", p.display()))),
+            .map_err(|e| Error::Secret(format!("{} is invalid: {e}", p.display()))),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(BTreeMap::new()),
         Err(e) => Err(Error::io(p, e)),
     }
@@ -109,7 +109,7 @@ fn write_file(p: &Path, all: &BTreeMap<String, String>) -> Result<()> {
     if let Some(dir) = p.parent() {
         std::fs::create_dir_all(dir).map_err(|e| Error::io(dir, e))?;
     }
-    let text = serde_json::to_string_pretty(all).expect("serializar segredos");
+    let text = serde_json::to_string_pretty(all).expect("serialize secrets");
     std::fs::write(p, text + "\n").map_err(|e| Error::io(p, e))
 }
 
@@ -138,7 +138,7 @@ mod win {
             if err == ERROR_NOT_FOUND {
                 return Ok(None);
             }
-            return Err(Error::Secret(format!("CredReadW falhou (erro {err})")));
+            return Err(Error::Secret(format!("CredReadW failed (error {err})")));
         }
         // SAFETY: `p` é válido até CredFree; o blob tem `CredentialBlobSize` bytes.
         let value = unsafe {
@@ -150,7 +150,7 @@ mod win {
         };
         value
             .map(Some)
-            .map_err(|_| Error::Secret("credencial não é UTF-8".into()))
+            .map_err(|_| Error::Secret("credential is not UTF-8".into()))
     }
 
     pub fn write(target: &str, value: &str) -> Result<()> {
@@ -176,7 +176,7 @@ mod win {
         if ok == 0 {
             // SAFETY: leitura do último erro da thread.
             let err = unsafe { GetLastError() };
-            return Err(Error::Secret(format!("CredWriteW falhou (erro {err})")));
+            return Err(Error::Secret(format!("CredWriteW failed (error {err})")));
         }
         Ok(())
     }
@@ -189,7 +189,7 @@ mod win {
             // SAFETY: leitura do último erro da thread.
             let err = unsafe { GetLastError() };
             if err != ERROR_NOT_FOUND {
-                return Err(Error::Secret(format!("CredDeleteW falhou (erro {err})")));
+                return Err(Error::Secret(format!("CredDeleteW failed (error {err})")));
             }
         }
         Ok(())
@@ -201,13 +201,19 @@ mod win {
     use crate::error::{Error, Result};
 
     pub fn read(_: &str) -> Result<Option<String>> {
-        Err(Error::Secret("cofre do sistema só no Windows".into()))
+        Err(Error::Secret(
+            "the system vault is only available on Windows".into(),
+        ))
     }
     pub fn write(_: &str, _: &str) -> Result<()> {
-        Err(Error::Secret("cofre do sistema só no Windows".into()))
+        Err(Error::Secret(
+            "the system vault is only available on Windows".into(),
+        ))
     }
     pub fn delete(_: &str) -> Result<()> {
-        Err(Error::Secret("cofre do sistema só no Windows".into()))
+        Err(Error::Secret(
+            "the system vault is only available on Windows".into(),
+        ))
     }
 }
 

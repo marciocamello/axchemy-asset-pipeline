@@ -173,12 +173,12 @@ pub fn validate_path(p: &str) -> Result<()> {
     let p = p.trim();
     if p.is_empty() {
         return Err(Error::InvalidBackupRepo(
-            "informe a pasta do repositório".into(),
+            "enter the repository folder".into(),
         ));
     }
     if p.contains(':') || p.split(['/', '\\']).any(|s| s == "..") {
         return Err(Error::InvalidBackupRepo(format!(
-            "pasta '{p}' inválida (sem ':' nem '..')"
+            "invalid folder '{p}' (no ':' or '..')"
         )));
     }
     Ok(())
@@ -196,7 +196,7 @@ pub fn validate_subset(s: &str) -> Result<()> {
         Ok(())
     } else {
         Err(Error::InvalidBackupRepo(format!(
-            "amostra '{s}' inválida; use 5% ou 1/10"
+            "invalid sample '{s}'; use 5% or 1/10"
         )))
     }
 }
@@ -205,11 +205,11 @@ pub fn validate_new_repo(c: &Config, r: &NewRepo) -> Result<()> {
     validate_id(&r.id)?;
     validate_path(&r.path)?;
     if r.remote.trim().is_empty() {
-        return Err(Error::InvalidBackupRepo("informe o remote".into()));
+        return Err(Error::InvalidBackupRepo("enter the remote".into()));
     }
     if r.password.is_empty() {
         return Err(Error::InvalidBackupRepo(
-            "informe a senha do repositório".into(),
+            "enter the repository password".into(),
         ));
     }
     if c.repos.iter().any(|x| x.id == r.id) {
@@ -233,7 +233,7 @@ pub fn build_job(c: &Config, n: &NewJob, at: &str) -> Result<BackupJob> {
             .unwrap_or_else(|| default_job_id(&n.source));
     validate_id(&id)?;
     if c.jobs.iter().any(|j| j.id == id) {
-        return Err(Error::InvalidJob(format!("já existe um trabalho '{id}'")));
+        return Err(Error::InvalidJob(format!("a job '{id}' already exists")));
     }
     let excludes = match &n.source {
         JobSource::Store { backend } => {
@@ -244,12 +244,12 @@ pub fn build_job(c: &Config, n: &NewJob, at: &str) -> Result<BackupJob> {
                 .ok_or_else(|| Error::BackendNotFound(backend.clone()))?;
             if b.local_path().is_none() {
                 return Err(Error::InvalidJob(format!(
-                    "o backend '{backend}' não é um store local; a camada 2 copia só stores locais"
+                    "backend '{backend}' is not a local store; layer 2 only copies local stores"
                 )));
             }
             if n.format == JobFormat::Zip {
                 return Err(Error::InvalidJob(
-                    "a camada 2 (store LFS) só usa o formato Restic".into(),
+                    "layer 2 (LFS store) only uses the Restic format".into(),
                 ));
             }
             n.excludes.clone().unwrap_or_default()
@@ -274,7 +274,7 @@ pub fn build_job(c: &Config, n: &NewJob, at: &str) -> Result<BackupJob> {
                 .repo
                 .clone()
                 .filter(|r| !r.trim().is_empty())
-                .ok_or_else(|| Error::InvalidJob("informe o repositório (--repo)".into()))?;
+                .ok_or_else(|| Error::InvalidJob("enter the repository (--repo)".into()))?;
             if !c.repos.iter().any(|x| x.id == r) {
                 return Err(Error::BackupRepoNotFound(r));
             }
@@ -285,16 +285,14 @@ pub fn build_job(c: &Config, n: &NewJob, at: &str) -> Result<BackupJob> {
                 .zip_remote
                 .clone()
                 .filter(|r| !r.trim().is_empty())
-                .ok_or_else(|| {
-                    Error::InvalidJob("informe o remote do Zip (--zip-remote)".into())
-                })?;
+                .ok_or_else(|| Error::InvalidJob("enter the Zip remote (--zip-remote)".into()))?;
             let p = n
                 .zip_path
                 .clone()
                 .map(|p| p.trim().trim_matches(['/', '\\']).to_string())
                 .filter(|p| !p.is_empty());
             if let Some(p) = &p {
-                validate_path(p).map_err(|_| Error::InvalidJob(format!("pasta '{p}' inválida")))?;
+                validate_path(p).map_err(|_| Error::InvalidJob(format!("invalid folder '{p}'")))?;
             }
             (None, Some(r), p)
         }

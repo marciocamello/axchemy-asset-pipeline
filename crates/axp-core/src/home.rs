@@ -168,9 +168,9 @@ impl HomeSource {
     pub fn as_str(self) -> &'static str {
         match self {
             HomeSource::Env => "--home / AXP_HOME",
-            HomeSource::Chosen => "escolhida",
-            HomeSource::AppData => "%APPDATA% (padrão)",
-            HomeSource::Explicit => "explícita",
+            HomeSource::Chosen => "chosen",
+            HomeSource::AppData => "%APPDATA% (default)",
+            HomeSource::Explicit => "explicit",
         }
     }
 }
@@ -182,20 +182,20 @@ impl HomeSource {
 pub fn validate_data_dir(path: &Path) -> Result<PathBuf> {
     if path.as_os_str().is_empty() || !path.is_absolute() {
         return Err(Error::InvalidHome(format!(
-            "'{}' não é um caminho absoluto",
+            "'{}' is not an absolute path",
             path.display()
         )));
     }
     let path = normalize(path);
     if path.exists() && !path.is_dir() {
         return Err(Error::InvalidHome(format!(
-            "{} é um arquivo, não uma pasta",
+            "{} is a file, not a folder",
             path.display()
         )));
     }
     if let Some(t) = path.ancestors().find(|a| a.join("CACHEDIR.TAG").is_file()) {
         return Err(Error::InvalidHome(format!(
-            "{} fica dentro de {}, uma pasta de build que o `cargo clean` apaga",
+            "{} is inside {}, a build folder that `cargo clean` deletes",
             path.display(),
             t.display()
         )));

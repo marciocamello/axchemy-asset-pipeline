@@ -186,7 +186,7 @@ pub fn objects_in(git: &GitRunner, dir: &Path, rev: Option<&str>) -> Result<Vec<
     }
     let listing: Listing = serde_json::from_str(out.trim()).map_err(|e| Error::Git {
         command: "git lfs ls-files --all --json".into(),
-        message: format!("saída inesperada: {e}"),
+        message: format!("unexpected output: {e}"),
     })?;
     let mut seen = std::collections::BTreeMap::new();
     for f in listing.files.unwrap_or_default() {
@@ -236,7 +236,7 @@ pub(crate) fn verify_objects(
         let p = object_path(git_dir, &o.oid);
         if !p.is_file() {
             return Err(format!(
-                "objeto {} ({}) não foi encontrado",
+                "object {} ({}) was not found",
                 short(&o.oid),
                 o.name
             ));
@@ -245,7 +245,7 @@ pub(crate) fn verify_objects(
         progress::add(1, o.size);
         if got != o.oid {
             return Err(format!(
-                "objeto {} ({}) está corrompido: SHA-256 {}",
+                "object {} ({}) is corrupt: SHA-256 {}",
                 short(&o.oid),
                 o.name,
                 short(&got)
@@ -354,7 +354,7 @@ pub fn test_local(git: &GitRunner, store: &Path) -> Result<TestResult> {
         return Ok(TestResult::new(
             TestStatus::Missing,
             format!(
-                "a pasta {} não existe; cadastre com --init para criar o repositório bare",
+                "the folder {} does not exist; add it with --init to create the bare repository",
                 store.display()
             ),
         ));
@@ -362,14 +362,14 @@ pub fn test_local(git: &GitRunner, store: &Path) -> Result<TestResult> {
     if !store.is_dir() {
         return Ok(TestResult::new(
             TestStatus::Error,
-            format!("{} não é uma pasta", store.display()),
+            format!("{} is not a folder", store.display()),
         ));
     }
     if !is_bare_here(git, store)? {
         return Ok(TestResult::new(
             TestStatus::NotBare,
             format!(
-                "{} não é um repositório bare; sem isso o git-lfs grava no repositório da pasta-mãe",
+                "{} is not a bare repository; without one git-lfs writes to the repository of the parent folder",
                 store.display()
             ),
         ));
@@ -382,14 +382,11 @@ pub fn test_local(git: &GitRunner, store: &Path) -> Result<TestResult> {
     Ok(match writable {
         Ok(()) => TestResult::new(
             TestStatus::Ok,
-            format!(
-                "repositório bare em {}, com permissão de escrita",
-                store.display()
-            ),
+            format!("bare repository at {}, writable", store.display()),
         ),
         Err(e) => TestResult::new(
             TestStatus::Error,
-            format!("sem permissão de escrita em {}: {e}", probe_dir.display()),
+            format!("no write permission at {}: {e}", probe_dir.display()),
         ),
     })
 }
@@ -416,7 +413,7 @@ pub fn init_local_store(git: &GitRunner, store: &Path) -> Result<bool> {
             .is_none();
         if !empty {
             return Err(Error::InvalidBackend(format!(
-                "{} já existe, não está vazia e não é um repositório bare; escolha outra pasta",
+                "{} already exists, is not empty and is not a bare repository; choose another folder",
                 store.display()
             )));
         }
@@ -434,7 +431,7 @@ pub fn test_store_folder(folder: &Path) -> TestResult {
     if !folder.is_dir() {
         return TestResult {
             status: TestStatus::Error,
-            message: format!("a pasta {} não existe", folder.display()),
+            message: format!("the folder {} does not exist", folder.display()),
         };
     }
     let repos = std::fs::read_dir(folder)
@@ -455,13 +452,13 @@ pub fn test_store_folder(folder: &Path) -> TestResult {
     if readonly {
         return TestResult {
             status: TestStatus::Error,
-            message: format!("a pasta {} é somente leitura", folder.display()),
+            message: format!("the folder {} is read-only", folder.display()),
         };
     }
     TestResult {
         status: TestStatus::Ok,
         message: format!(
-            "pasta do store ok: {repos} repositórios de projeto; cada projeto novo ganha o seu"
+            "store folder ok: {repos} project repositories; each new project gets its own"
         ),
     }
 }
@@ -481,7 +478,7 @@ pub fn test_http(git: &GitRunner, tmp_root: &Path, url: &str) -> Result<TestResu
         Some(PROBE_POINTER),
     )?;
     if out.success {
-        return Ok(TestResult::new(TestStatus::Ok, "o servidor respondeu"));
+        return Ok(TestResult::new(TestStatus::Ok, "the server answered"));
     }
     let (status, message) = classify(&out.stderr);
     Ok(TestResult::new(status, message))
@@ -494,7 +491,7 @@ pub fn classify(stderr: &str) -> (TestStatus, String) {
     if has(&["object does not exist", "[404]"]) {
         return (
             TestStatus::Ok,
-            "o servidor respondeu à Batch API e aceitou o acesso".into(),
+            "the server answered the Batch API and accepted the access".into(),
         );
     }
     if has(&[
@@ -508,7 +505,7 @@ pub fn classify(stderr: &str) -> (TestStatus, String) {
     ]) {
         return (
             TestStatus::Auth,
-            "o servidor pediu credencial e não há uma salva no gerenciador de credenciais do Git"
+            "the server asked for a credential and there is none saved in the Git credential manager"
                 .into(),
         );
     }
@@ -523,7 +520,7 @@ pub fn classify(stderr: &str) -> (TestStatus, String) {
     ]) {
         return (
             TestStatus::Unreachable,
-            format!("não foi possível conectar: {}", concise(stderr)),
+            format!("could not connect: {}", concise(stderr)),
         );
     }
     (TestStatus::Error, concise(stderr))
@@ -666,7 +663,12 @@ pub struct MigrationOutcome {
 }
 
 pub fn plan(git: &GitRunner, dir: &Path, to_url: &str) -> Result<MigrationPlan> {
-    progress::phase("planejar", "Listar os objetos LFS e ver o que falta", 0, 0);
+    progress::phase(
+        "planejar",
+        "List the LFS objects and see what is missing",
+        0,
+        0,
+    );
     let cfg = read_lfsconfig(dir)?;
     let git_repo = is_own_repo(git, dir)?;
     let objs = if git_repo {
@@ -754,7 +756,7 @@ pub fn migrate(
                 steps.push(StepResult {
                     step: "lfsconfig",
                     detail: format!(
-                        "não gravado: {} objetos não estão na pasta nem no destino",
+                        "not written: {} objects are neither in the folder nor at the destination",
                         missing.len()
                     ),
                 });
@@ -766,7 +768,7 @@ pub fn migrate(
                     blocked: true,
                 });
             }
-            progress::phase("lfsconfig", "Gravar o .lfsconfig", 0, 0);
+            progress::phase("lfsconfig", "Write the .lfsconfig", 0, 0);
             let text = write_lfsconfig(git, tmp_root, dir, &plan.to_url)
                 .map_err(|e| fail("lfsconfig", e.to_string()))?;
             steps.push(StepResult {
@@ -775,7 +777,7 @@ pub fn migrate(
                     format!("lfs.url = {}", plan.to_url)
                 } else {
                     format!(
-                        "lfs.url = {} (aceitos {} objetos faltando)",
+                        "lfs.url = {} ({} missing objects accepted)",
                         plan.to_url,
                         missing.len()
                     )
@@ -804,7 +806,7 @@ pub fn migrate(
                 }
             }
 
-            progress::phase("listar", "Listar os objetos LFS do histórico", 0, 0);
+            progress::phase("listar", "List the LFS objects in the history", 0, 0);
             let objs = objects(git, dir).map_err(|e| fail("listar", e.to_string()))?;
             let total: u64 = objs.iter().map(|o| o.size).sum();
             let n = objs.len() as u64;
@@ -828,15 +830,15 @@ pub fn migrate(
                 args.clear();
                 steps.push(StepResult {
                     step: "origem",
-                    detail: "todos os objetos já estão na pasta: origem não consultada".into(),
+                    detail: "all objects are already in the folder: source not queried".into(),
                 });
             } else if args.is_empty() {
                 steps.push(StepResult {
                     step: "origem",
-                    detail: "sem origem remota: usa os objetos que já estão no disco".into(),
+                    detail: "no remote source: uses the objects already on disk".into(),
                 });
             } else {
-                progress::phase("fetch", "Baixar os objetos da origem", n, total);
+                progress::phase("fetch", "Download the objects from the source", n, total);
                 let watch = FileWatch::start(
                     objs.iter()
                         .map(|o| (object_path(&gd, &o.oid), o.size))
@@ -852,22 +854,27 @@ pub fn migrate(
                 }
                 steps.push(StepResult {
                     step: "fetch",
-                    detail: format!("{} objetos baixados da origem", objs.len()),
+                    detail: format!("{} objects downloaded from the source", objs.len()),
                 });
             }
 
             // 2. Conferir SHA-256 local.
-            progress::phase("conferir_local", "Conferir o SHA-256 na pasta", n, total);
+            progress::phase(
+                "conferir_local",
+                "Verify the SHA-256 in the folder",
+                n,
+                total,
+            );
             verify_objects(&gd, &objs).map_err(|m| fail("conferir_local", m))?;
             steps.push(StepResult {
                 step: "conferir_local",
-                detail: format!("SHA-256 de {} objetos conferido no disco", objs.len()),
+                detail: format!("SHA-256 of {} objects verified on disk", objs.len()),
             });
 
             // 3. Enviar tudo para o destino.
             let to_cfg = format!("lfs.url={}", plan.to_url);
             let push = ["-c", &to_cfg, "lfs", "push", "--all", plan.to_url.as_str()];
-            progress::phase("push", "Enviar ao destino", n, total);
+            progress::phase("push", "Send to the destination", n, total);
             let watch = store_watch(&plan.to_url, &objs);
             let out = git.run(Some(dir), &push)?;
             drop(watch);
@@ -879,11 +886,11 @@ pub fn migrate(
             }
             steps.push(StepResult {
                 step: "push",
-                detail: format!("{} objetos enviados ao destino", objs.len()),
+                detail: format!("{} objects sent to the destination", objs.len()),
             });
 
             // 4. Baixar do destino num clone sem alternates e conferir de novo.
-            progress::phase("clonar", "Preparar a conferência no destino", 0, 0);
+            progress::phase("clonar", "Prepare the check at the destination", 0, 0);
             let work = TempDir::new(tmp_root, "verify")?;
             let mirror = work.path().join("mirror.git");
             let src = dir.to_string_lossy().to_string();
@@ -896,7 +903,12 @@ pub fn migrate(
             let mut fetch: Vec<&str> = no_filter.to_vec();
             fetch.extend(["-c", &to_cfg, "lfs", "fetch", "--all", plan.to_url.as_str()]);
             let mirror_gd = mirror.clone();
-            progress::phase("baixar_destino", "Baixar de novo do destino", n, total);
+            progress::phase(
+                "baixar_destino",
+                "Download again from the destination",
+                n,
+                total,
+            );
             let watch = FileWatch::start(
                 objs.iter()
                     .map(|o| (object_path(&mirror_gd, &o.oid), o.size))
@@ -908,23 +920,23 @@ pub fn migrate(
                 return Err(fail(
                     "conferir_destino",
                     format!(
-                        "o destino não devolveu todos os objetos: {}",
+                        "the destination did not return every object: {}",
                         last_lines(&out.stderr)
                     ),
                 ));
             }
             progress::phase(
                 "conferir_destino",
-                "Conferir o SHA-256 do que veio do destino",
+                "Verify the SHA-256 of what came from the destination",
                 n,
                 total,
             );
             verify_objects(&git_dir(git, &mirror)?, &objs)
-                .map_err(|m| fail("conferir_destino", format!("no destino, {m}")))?;
+                .map_err(|m| fail("conferir_destino", format!("at the destination, {m}")))?;
             steps.push(StepResult {
                 step: "conferir_destino",
                 detail: format!(
-                    "{} objetos baixados de novo do destino e conferidos por SHA-256",
+                    "{} objects downloaded again from the destination and verified by SHA-256",
                     objs.len()
                 ),
             });
@@ -932,7 +944,7 @@ pub fn migrate(
     }
 
     // 5. Só agora o .lfsconfig.
-    progress::phase("lfsconfig", "Gravar o .lfsconfig", 0, 0);
+    progress::phase("lfsconfig", "Write the .lfsconfig", 0, 0);
     let text = write_lfsconfig(git, tmp_root, dir, &plan.to_url)
         .map_err(|e| fail("lfsconfig", e.to_string()))?;
     steps.push(StepResult {
@@ -967,7 +979,7 @@ fn migrate_local(
             return Err(fail("destino", t.message));
         }
     }
-    progress::phase("listar", "Listar os objetos LFS do histórico", 0, 0);
+    progress::phase("listar", "List the LFS objects in the history", 0, 0);
     let objs = objects(git, dir).map_err(|e| fail("listar", e.to_string()))?;
     let gd = git_dir(git, dir)?;
     let (present, absent): (Vec<LfsObject>, Vec<LfsObject>) = objs
@@ -977,24 +989,32 @@ fn migrate_local(
     let n = present.len() as u64;
     if !absent.is_empty() {
         progress::info(format!(
-            "{} objetos do histórico não estão na pasta (só na origem)",
+            "{} objects in the history are not in the folder (only at the source)",
             absent.len()
         ));
     }
     steps.push(StepResult {
         step: "origem",
         detail: format!(
-            "origem não consultada: {} objetos na pasta, {} não estão nela",
+            "source not queried: {} objects in the folder, {} not in it",
             present.len(),
             absent.len()
         ),
     });
 
-    progress::phase("conferir_local", "Conferir o SHA-256 na pasta", n, total);
+    progress::phase(
+        "conferir_local",
+        "Verify the SHA-256 in the folder",
+        n,
+        total,
+    );
     verify_objects(&gd, &present).map_err(|m| fail("conferir_local", m))?;
     steps.push(StepResult {
         step: "conferir_local",
-        detail: format!("SHA-256 de {} objetos conferido na pasta", present.len()),
+        detail: format!(
+            "SHA-256 of {} objects verified in the folder",
+            present.len()
+        ),
     });
 
     if !present.is_empty() {
@@ -1009,7 +1029,7 @@ fn migrate_local(
             "--all",
             plan.to_url.as_str(),
         ];
-        progress::phase("push", "Enviar ao destino", n, total);
+        progress::phase("push", "Send to the destination", n, total);
         let watch = store_watch(&plan.to_url, &present);
         let out = git.run(Some(dir), &push)?;
         drop(watch);
@@ -1022,32 +1042,33 @@ fn migrate_local(
     }
     steps.push(StepResult {
         step: "push",
-        detail: format!("{} objetos enviados ao destino", present.len()),
+        detail: format!("{} objects sent to the destination", present.len()),
     });
 
     match &store {
         Some(store) => {
             progress::phase(
                 "conferir_store",
-                "Conferir o SHA-256 no store de destino",
+                "Verify the SHA-256 in the destination store",
                 n,
                 total,
             );
             verify_objects(store, &present)
-                .map_err(|m| fail("conferir_store", format!("no destino, {m}")))?;
+                .map_err(|m| fail("conferir_store", format!("at the destination, {m}")))?;
             steps.push(StepResult {
                 step: "conferir_store",
                 detail: format!(
-                    "{} objetos conferidos por SHA-256 no store de destino",
+                    "{} objects verified by SHA-256 in the destination store",
                     present.len()
                 ),
             });
         }
         None => steps.push(StepResult {
             step: "conferir_store",
-            detail: "destino não é um store local: o servidor confirmou o envio; rode a \
-                     verificação de integridade depois"
-                .into(),
+            detail:
+                "the destination is not a local store: the server confirmed the upload; run the \
+                     integrity check afterwards"
+                    .into(),
         }),
     }
 
@@ -1076,7 +1097,7 @@ mod tests {
         assert_eq!(status, TestStatus::Unreachable);
         assert_eq!(
             msg,
-            "não foi possível conectar: Post \"http://127.0.0.1:9/lfs/objects/batch\": dial tcp 127.0.0.1:9: connectex: No connection could be made because the target machine actively refused it."
+            "could not connect: Post \"http://127.0.0.1:9/lfs/objects/batch\": dial tcp 127.0.0.1:9: connectex: No connection could be made because the target machine actively refused it."
         );
     }
 
@@ -1426,13 +1447,13 @@ mod tests {
         assert!(
             verify_objects(&gd, std::slice::from_ref(&obj))
                 .unwrap_err()
-                .contains("corrompido")
+                .contains("corrupt")
         );
         std::fs::remove_file(&path).unwrap();
         assert!(
             verify_objects(&gd, &[obj])
                 .unwrap_err()
-                .contains("não foi encontrado")
+                .contains("was not found")
         );
     }
 

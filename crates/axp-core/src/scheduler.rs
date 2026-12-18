@@ -52,12 +52,12 @@ impl Scheduler {
         match self {
             Scheduler::Windows { .. } => SchedulerInfo {
                 kind: "windows",
-                label: "Agendador de Tarefas do Windows".into(),
+                label: "Windows Task Scheduler".into(),
                 location: schedule::TASK_FOLDER.into(),
             },
             Scheduler::Folder(dir) => SchedulerInfo {
                 kind: "folder",
-                label: "Pasta de tarefas (nada vai para o Agendador do Windows)".into(),
+                label: "Tasks folder (nothing goes to the Windows Task Scheduler)".into(),
                 location: dir.join("AxChemy").display().to_string(),
             },
         }
@@ -129,8 +129,10 @@ impl Scheduler {
         let bytes = std::fs::read(Self::file(dir, id)).ok()?;
         let units: Vec<u16> = bytes
             .get(2..)?
-            .chunks_exact(2)
-            .map(|c| u16::from_le_bytes([c[0], c[1]]))
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|c| u16::from_le_bytes(*c))
             .collect();
         String::from_utf16(&units).ok()
     }
@@ -145,9 +147,9 @@ fn run(program: &Path, args: &[String]) -> Result<String> {
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         cmd.creation_flags(CREATE_NO_WINDOW);
     }
-    let out = cmd.output().map_err(|e| {
-        Error::Scheduler(format!("não foi possível rodar {}: {e}", program.display()))
-    })?;
+    let out = cmd
+        .output()
+        .map_err(|e| Error::Scheduler(format!("could not run {}: {e}", program.display())))?;
     let text = |b: &[u8]| String::from_utf8_lossy(b).trim().to_string();
     if out.status.success() {
         Ok(text(&out.stdout))
@@ -155,7 +157,7 @@ fn run(program: &Path, args: &[String]) -> Result<String> {
         let msg = [text(&out.stderr), text(&out.stdout)]
             .into_iter()
             .find(|s| !s.is_empty())
-            .unwrap_or_else(|| format!("saiu com {}", out.status));
+            .unwrap_or_else(|| format!("exited with {}", out.status));
         Err(Error::Scheduler(msg))
     }
 }

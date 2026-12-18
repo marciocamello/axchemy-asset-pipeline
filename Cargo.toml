@@ -9,7 +9,7 @@ rust-version = "1.93"
 license = "MIT OR Apache-2.0"
 authors = ["Marcio Vale and contributors"]
 repository = "https://github.com/marciocamello/axchemy-asset-pipeline"
-homepage = "https://github.com/marciocamello/axchemy-asset-pipeline"
+homepage = "https://marciocamello.github.io/axchemy-asset-pipeline/"
 
 [workspace.dependencies]
 axp-core = { path = "crates/axp-core" }

@@ -11,22 +11,22 @@ use crate::print_json;
 
 #[derive(Debug, Subcommand)]
 pub enum ScheduleCmd {
-    /// Onde as tarefas ficam e qual axp.exe elas chamam
+    /// Where the tasks live and which axp.exe they call
     Info,
-    /// Caminho do axp.exe que as tarefas chamam (igual a `axp settings set --axp`)
+    /// Path of the axp.exe the tasks call (same as `axp settings set --axp`)
     Config {
-        /// Caminho completo do axp.exe, ou auto para detectar
-        #[arg(long, value_name = "CAMINHO")]
+        /// Full path of axp.exe, or auto to detect it
+        #[arg(long, value_name = "PATH")]
         axp: String,
     },
-    /// Lista os agendamentos com a próxima execução e o último resultado
+    /// Lists the schedules with the next run and the last result
     List,
     Show {
         id: String,
     },
-    /// Cria um agendamento e a tarefa \AxChemy\<id>
+    /// Creates a schedule and the \AxChemy\<id> task
     Add(AddArgs),
-    /// Muda horário ou opções
+    /// Changes the time or options
     Set {
         id: String,
         #[command(flatten)]
@@ -34,28 +34,28 @@ pub enum ScheduleCmd {
         #[command(flatten)]
         opts: Opts,
     },
-    /// Liga o agendamento (a tarefa volta a rodar)
+    /// Enables the schedule (the task runs again)
     Enable {
         id: String,
     },
-    /// Desliga o agendamento (a tarefa fica registrada, desligada)
+    /// Disables the schedule (the task stays registered, disabled)
     Disable {
         id: String,
     },
-    /// Tira o agendamento e a tarefa \AxChemy\<id>; o histórico fica
+    /// Removes the schedule and the \AxChemy\<id> task; the history stays
     Remove {
         id: String,
     },
-    /// Executa agora
+    /// Runs now
     Run {
         id: String,
     },
-    /// Executado pela tarefa do Agendador (grava como "agendador")
+    /// Run by the Task Scheduler task (recorded as "agendador")
     #[command(hide = true)]
     Exec {
         id: String,
     },
-    /// Execuções recentes
+    /// Recent runs
     Runs {
         id: Option<String>,
         #[arg(long, default_value_t = 20)]
@@ -65,13 +65,13 @@ pub enum ScheduleCmd {
 
 #[derive(Debug, Args)]
 pub struct When {
-    /// Todo dia neste horário (HH:MM)
+    /// Every day at this time (HH:MM)
     #[arg(long, value_name = "HH:MM", conflicts_with = "weekly")]
     daily: Option<String>,
-    /// Dias da semana: mon,tue,... ou seg,ter,...
-    #[arg(long, value_name = "DIAS", requires = "at")]
+    /// Days of the week: mon,tue,... (or seg,ter,...)
+    #[arg(long, value_name = "DAYS", requires = "at")]
     weekly: Option<String>,
-    /// Horário do agendamento semanal (HH:MM)
+    /// Time of the weekly schedule (HH:MM)
     #[arg(long, value_name = "HH:MM")]
     at: Option<String>,
 }
@@ -98,37 +98,37 @@ impl When {
 
 #[derive(Debug, Args)]
 pub struct Opts {
-    /// Roda assim que possível se o horário passou com o PC desligado (padrão: true)
+    /// Runs as soon as possible if the time passed with the PC off (default: true)
     #[arg(long, value_name = "true|false")]
     run_if_missed: Option<bool>,
-    /// Só na tomada (padrão: false)
+    /// Only on AC power (default: false)
     #[arg(long, value_name = "true|false")]
     ac_only: Option<bool>,
-    /// Só com rede (padrão: true)
+    /// Only with network (default: true)
     #[arg(long, value_name = "true|false")]
     network_only: Option<bool>,
 }
 
 #[derive(Debug, Args)]
 pub struct AddArgs {
-    /// Roda um trabalho de backup
-    #[arg(long, value_name = "TRABALHO", group = "action")]
+    /// Runs a backup job
+    #[arg(long, value_name = "JOB", group = "action")]
     backup: Option<String>,
-    /// Verifica um repositório (restic check)
+    /// Checks a repository (restic check)
     #[arg(long, value_name = "REPO", group = "action")]
     check: Option<String>,
-    /// Teste de restauração de um repositório
+    /// Restore test of a repository
     #[arg(long, value_name = "REPO", group = "action")]
     restore_test: Option<String>,
-    /// Copia esta pasta para um remote (com --remote)
-    #[arg(long, value_name = "PASTA", group = "action", requires = "remote")]
+    /// Copies this folder to a remote (with --remote)
+    #[arg(long, value_name = "FOLDER", group = "action", requires = "remote")]
     copy: Option<PathBuf>,
     #[arg(long)]
     remote: Option<String>,
-    /// Subpasta no remote (cópia)
+    /// Subfolder on the remote (copy)
     #[arg(long)]
     to: Option<String>,
-    /// Id (padrão: bk-<trabalho>, check-<repo>, rt-<repo>, copy-<remote>)
+    /// Id (default: bk-<job>, check-<repo>, rt-<repo>, copy-<remote>)
     #[arg(long)]
     id: Option<String>,
     #[command(flatten)]
@@ -144,24 +144,24 @@ fn bad(msg: &str) -> axp_core::Error {
 fn print_view(v: &ScheduleView) {
     let s = &v.schedule;
     println!("{}  {}", s.id, v.task);
-    println!("ação:      {}  ({})", v.action_label, v.action_cli);
+    println!("action:    {}  ({})", v.action_label, v.action_cli);
     println!(
         "quando:    {}{}",
         v.trigger_label,
-        if s.enabled { "" } else { " · DESLIGADO" }
+        if s.enabled { "" } else { " · DISABLED" }
     );
     let mut opts = Vec::new();
     if s.run_if_missed {
         opts.push("executa se perdido");
     }
     if s.ac_only {
-        opts.push("só na tomada");
+        opts.push("only on AC power");
     }
     if s.network_only {
-        opts.push("só com rede");
+        opts.push("only with network");
     }
     println!(
-        "opções:    {}",
+        "options:   {}",
         if opts.is_empty() {
             "—".into()
         } else {
@@ -169,26 +169,26 @@ fn print_view(v: &ScheduleView) {
         }
     );
     println!(
-        "próxima:   {}",
+        "next:      {}",
         v.next_run.as_deref().unwrap_or("—").replace('T', " ")
     );
     match &s.last_run {
         Some(r) => println!(
-            "última:    {} · {} · {} ({} s, {})",
-            if r.ok { "ok" } else { "falhou" },
+            "last:      {} · {} · {} ({} s, {})",
+            if r.ok { "ok" } else { "failed" },
             r.at,
             r.message,
             r.seconds,
             r.origin.as_str()
         ),
-        None => println!("última:    nunca rodou"),
+        None => println!("last:      never ran"),
     }
     println!(
-        "tarefa:    {}",
+        "task:      {}",
         if v.registered {
             "registrada"
         } else {
-            "NÃO registrada (rode `axp schedule set` para gravar de novo)"
+            "NOT registered (run `axp schedule set` to write it again)"
         }
     );
     println!("executa:   {}", v.command);
@@ -201,12 +201,12 @@ fn finish_run(done: ScheduleRunDone, json: bool) {
     } else {
         println!(
             "{}: {} ({} s)",
-            if ok { "ok" } else { "falhou" },
+            if ok { "ok" } else { "failed" },
             done.message,
             done.seconds
         );
         if let Some(w) = &done.warning {
-            eprintln!("aviso: {w}");
+            eprintln!("warning: {w}");
         }
     }
     if !ok {
@@ -223,19 +223,15 @@ pub async fn run(ws: &Workspace, cmd: ScheduleCmd, json: bool) -> axp_core::Resu
                 print_json(&info);
             } else {
                 println!(
-                    "agendador: {} ({})",
+                    "scheduler: {} ({})",
                     info.scheduler.label, info.scheduler.location
                 );
                 println!(
                     "axp:       {}{}",
                     info.axp.display(),
-                    if info.axp_found {
-                        ""
-                    } else {
-                        " (não encontrado)"
-                    }
+                    if info.axp_found { "" } else { " (not found)" }
                 );
-                println!("agendamentos: {} ({} ligados)", info.total, info.enabled);
+                println!("schedules: {} ({} enabled)", info.total, info.enabled);
             }
         }
         ScheduleCmd::Config { axp } => {
@@ -250,23 +246,23 @@ pub async fn run(ws: &Workspace, cmd: ScheduleCmd, json: bool) -> axp_core::Resu
             if json {
                 print_json(&list);
             } else if list.is_empty() {
-                println!("Nenhum agendamento. Crie com `axp schedule add`.");
+                println!("No schedules. Create one with `axp schedule add`.");
             } else {
                 for v in list {
                     let last = v
                         .schedule
                         .last_run
                         .as_ref()
-                        .map(|r| if r.ok { "ok" } else { "falhou" })
+                        .map(|r| if r.ok { "ok" } else { "failed" })
                         .unwrap_or("nunca rodou");
                     println!(
-                        "{:<20} {:<36} {:<26} próxima {:<17} {last}",
+                        "{:<20} {:<36} {:<26} next {:<17} {last}",
                         v.schedule.id,
                         v.action_label,
                         v.trigger_label,
                         v.next_run
                             .as_deref()
-                            .unwrap_or("desligado")
+                            .unwrap_or("disabled")
                             .replace('T', " ")
                     );
                 }
@@ -292,14 +288,14 @@ pub async fn run(ws: &Workspace, cmd: ScheduleCmd, json: bool) -> axp_core::Resu
                 },
                 _ => {
                     return Err(bad(
-                        "informe uma ação: --backup, --check, --restore-test ou --copy",
+                        "enter an action: --backup, --check, --restore-test or --copy",
                     ));
                 }
             };
             let trigger = a
                 .when
                 .trigger()?
-                .ok_or_else(|| bad("informe --daily HH:MM ou --weekly dias --at HH:MM"))?;
+                .ok_or_else(|| bad("enter --daily HH:MM or --weekly days --at HH:MM"))?;
             let done = ws
                 .add_schedule(NewSchedule {
                     id: a.id,
@@ -314,14 +310,14 @@ pub async fn run(ws: &Workspace, cmd: ScheduleCmd, json: bool) -> axp_core::Resu
                 print_json(&done);
             } else {
                 println!(
-                    "Agendamento '{}' criado: {} · {}",
+                    "Schedule '{}' created: {} · {}",
                     done.schedule.schedule.id,
                     done.schedule.action_label,
                     done.schedule.trigger_label
                 );
-                println!("tarefa:  {}", done.schedule.task);
+                println!("task:    {}", done.schedule.task);
                 println!(
-                    "próxima: {}",
+                    "next:    {}",
                     done.schedule
                         .next_run
                         .as_deref()
@@ -352,7 +348,7 @@ pub async fn run(ws: &Workspace, cmd: ScheduleCmd, json: bool) -> axp_core::Resu
             if json {
                 print_json(&done);
             } else {
-                println!("Agendamento '{id}' ligado.");
+                println!("Schedule '{id}' enabled.");
             }
         }
         ScheduleCmd::Disable { id } => {
@@ -360,7 +356,7 @@ pub async fn run(ws: &Workspace, cmd: ScheduleCmd, json: bool) -> axp_core::Resu
             if json {
                 print_json(&done);
             } else {
-                println!("Agendamento '{id}' desligado (a tarefa fica registrada, desligada).");
+                println!("Schedule '{id}' disabled (the task stays registered, disabled).");
             }
         }
         ScheduleCmd::Remove { id } => {
@@ -368,9 +364,7 @@ pub async fn run(ws: &Workspace, cmd: ScheduleCmd, json: bool) -> axp_core::Resu
             if json {
                 print_json(&serde_json::json!({ "id": id, "cli": cli }));
             } else {
-                println!(
-                    "Agendamento '{id}' e tarefa \\AxChemy\\{id} removidos. O histórico fica."
-                );
+                println!("Schedule '{id}' and task \\AxChemy\\{id} removed. The history stays.");
             }
         }
         ScheduleCmd::Run { id } => finish_run(ws.run_schedule(&id, RunOrigin::Manual).await?, json),
@@ -382,7 +376,7 @@ pub async fn run(ws: &Workspace, cmd: ScheduleCmd, json: bool) -> axp_core::Resu
             if json {
                 print_json(&runs);
             } else if runs.is_empty() {
-                println!("Nenhuma execução registrada.");
+                println!("No runs recorded.");
             } else {
                 for r in runs {
                     println!(
@@ -390,7 +384,7 @@ pub async fn run(ws: &Workspace, cmd: ScheduleCmd, json: bool) -> axp_core::Resu
                         r.started_at,
                         r.schedule,
                         r.origin,
-                        if r.ok { "ok" } else { "falhou" },
+                        if r.ok { "ok" } else { "failed" },
                         r.seconds,
                         r.message
                     );

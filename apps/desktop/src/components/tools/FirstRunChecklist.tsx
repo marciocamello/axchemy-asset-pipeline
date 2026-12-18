@@ -48,8 +48,8 @@ export function FirstRunChecklist() {
     },
     {
       done: (projects?.length ?? 0) > 0,
-      title: t("Registrar um projeto Unreal"),
-      text: t("Escolha a pasta; o app lê o .uproject e o remoto Git."),
+      title: t("Registrar um projeto"),
+      text: t("Escolha a pasta; o app lê o remoto Git e, no Unreal, o .uproject."),
       to: "/novo",
       action: t("Novo projeto"),
     },

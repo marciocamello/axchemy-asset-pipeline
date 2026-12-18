@@ -14,57 +14,57 @@ use crate::{human_bytes, print_json};
 
 #[derive(Debug, Subcommand)]
 pub enum BackupCmd {
-    /// Versão do restic, onde ficam as senhas e o cache padrão
+    /// Restic version, where the passwords are kept and the default cache
     Info,
-    /// Repositórios Restic
+    /// Restic repositories
     #[command(subcommand)]
     Repo(RepoCmd),
-    /// Trabalhos de backup (camada 2: store LFS; camada 3: pasta do projeto)
+    /// Backup jobs (layer 2: LFS store; layer 3: project folder)
     #[command(subcommand)]
     Job(JobCmd),
-    /// Roda um trabalho agora
+    /// Runs a job now
     Run {
         job: String,
-        /// Só simula (nada é enviado)
+        /// Only simulates (nothing is sent)
         #[arg(long)]
         dry_run: bool,
     },
-    /// Lista snapshots de um repositório
+    /// Lists the snapshots of a repository
     Snapshots {
         repo: String,
         #[arg(long)]
         project: Option<String>,
-        /// 2 ou 3
+        /// 2 or 3
         #[arg(long)]
         layer: Option<u8>,
         #[arg(long)]
         job: Option<String>,
     },
-    /// restic check com amostra dos dados
+    /// restic check with a sample of the data
     Check {
         repo: String,
-        /// Ex.: 5% ou 1/10 (padrão: o do repositório)
+        /// E.g. 5% or 1/10 (default: the repository's)
         #[arg(long)]
         subset: Option<String>,
     },
-    /// Restaura um snapshot para uma pasta NOVA (nunca sobrescreve)
+    /// Restores a snapshot into a NEW folder (never overwrites)
     Restore {
         repo: String,
-        /// Id do snapshot ou `latest`
+        /// Snapshot id or `latest`
         snapshot: String,
-        /// Pasta de destino (nova ou vazia, fora dos projetos)
+        /// Destination folder (new or empty, outside the projects)
         #[arg(long)]
         to: PathBuf,
-        /// Restaura só este caminho do snapshot
+        /// Restores only this path of the snapshot
         #[arg(long)]
         include: Option<String>,
     },
-    /// Restaura numa pasta temporária, confere e apaga a pasta temporária
+    /// Restores into a temporary folder, verifies and deletes the temporary folder
     RestoreTest {
         repo: String,
         snapshot: Option<String>,
     },
-    /// Retenção: simula; com --apply e --confirm <repo>, aplica forget --prune
+    /// Retention: simulates; with --apply and --confirm <repo>, runs forget --prune
     Forget {
         repo: String,
         #[arg(long)]
@@ -76,20 +76,20 @@ pub enum BackupCmd {
 
 #[derive(Debug, Subcommand)]
 pub enum RepoCmd {
-    /// Cadastra um repositório num remote (cria com --init ou abre um existente)
+    /// Adds a repository on a remote (creates it with --init or opens an existing one)
     Add {
         id: String,
         #[arg(long)]
         remote: String,
-        /// Pasta dentro da pasta raiz do remote
+        /// Folder inside the remote's root folder
         #[arg(long)]
         path: String,
         #[arg(long)]
         init: bool,
-        /// Lê a senha da primeira linha da entrada padrão
+        /// Reads the password from the first line of standard input
         #[arg(long, conflicts_with = "password_file")]
         password_stdin: bool,
-        /// Importa a senha da primeira linha de um arquivo
+        /// Imports the password from the first line of a file
         #[arg(long)]
         password_file: Option<PathBuf>,
         #[arg(long)]
@@ -99,7 +99,7 @@ pub enum RepoCmd {
     Show {
         id: String,
     },
-    /// Retenção, limpeza, amostra do check e cache
+    /// Retention, cleanup, check sample and cache
     Set {
         id: String,
         #[arg(long)]
@@ -110,16 +110,16 @@ pub enum RepoCmd {
         keep_weekly: Option<u32>,
         #[arg(long)]
         keep_monthly: Option<u32>,
-        /// Permite `forget --apply` (desligado por padrão)
+        /// Allows `forget --apply` (off by default)
         #[arg(long)]
         allow_prune: Option<bool>,
         #[arg(long)]
         check_subset: Option<String>,
-        /// Pasta de cache ("" volta ao padrão)
+        /// Cache folder ("" goes back to the default)
         #[arg(long)]
         cache_dir: Option<String>,
     },
-    /// Tira do cadastro e do cofre; nada é apagado no destino
+    /// Removes it from the list and the vault; nothing is deleted at the destination
     Remove {
         id: String,
     },
@@ -127,7 +127,7 @@ pub enum RepoCmd {
 
 #[derive(Debug, Subcommand)]
 pub enum JobCmd {
-    /// Cria um trabalho: --store <backend> (camada 2) ou --project <id> (camada 3)
+    /// Creates a job: --store <backend> (layer 2) or --project <id> (layer 3)
     Add {
         #[arg(long, conflicts_with = "project")]
         store: Option<String>,
@@ -135,20 +135,20 @@ pub enum JobCmd {
         project: Option<String>,
         #[arg(long)]
         id: Option<String>,
-        /// Repositório Restic
+        /// Restic repository
         #[arg(long, conflicts_with = "zip_remote")]
         repo: Option<String>,
-        /// Zip por dia neste remote (só camada 3)
+        /// Daily zip on this remote (layer 3 only)
         #[arg(long)]
         zip_remote: Option<String>,
         #[arg(long)]
         zip_path: Option<String>,
-        /// Exclusão, repetível (substitui as padrão)
+        /// Exclusion, repeatable (replaces the defaults)
         #[arg(long = "exclude")]
         excludes: Vec<String>,
     },
     List,
-    /// Tira o trabalho; snapshots e zips continuam no destino
+    /// Removes the job; snapshots and zips stay at the destination
     Remove {
         id: String,
     },
@@ -167,13 +167,13 @@ pub(crate) fn read_password(stdin: bool, file: Option<PathBuf>) -> axp_core::Res
             .lock()
             .read_line(&mut s)
             .map_err(|source| axp_core::Error::Io {
-                path: "entrada padrão".into(),
+                path: "standard input".into(),
                 source,
             })?;
         s
     } else {
         return Err(axp_core::Error::InvalidBackupRepo(
-            "informe a senha com --password-stdin ou --password-file".into(),
+            "enter the password with --password-stdin or --password-file".into(),
         ));
     };
     Ok(line.trim_end_matches(['\r', '\n']).to_string())
@@ -183,11 +183,11 @@ fn print_repo(r: &RepoView) {
     let s = &r.settings;
     println!("{}  {}", s.id, r.location);
     println!(
-        "senha:      {}",
+        "password:   {}",
         if r.password_saved {
             "guardada"
         } else {
-            "não guardada"
+            "not stored"
         }
     );
     println!(
@@ -195,28 +195,28 @@ fn print_repo(r: &RepoView) {
         r.cache
             .as_ref()
             .map(|c| c.display().to_string())
-            .unwrap_or_else(|| "padrão do restic".into())
+            .unwrap_or_else(|| "restic default".into())
     );
     println!(
-        "retenção:   {}{}",
+        "retention:  {}{}",
         s.retention.describe(),
         if s.allow_prune {
-            " · limpeza permitida"
+            " · cleanup allowed"
         } else {
-            " · limpeza desligada"
+            " · cleanup off"
         }
     );
-    println!("check:      amostra {}", s.check_subset);
+    println!("check:      sample {}", s.check_subset);
     if let Some(c) = &s.last_check {
         println!(
-            "último check: {} · {} · {}",
+            "last check: {} · {} · {}",
             if c.ok { "ok" } else { "erro" },
             c.message,
             c.at
         );
     }
     if !r.jobs.is_empty() {
-        println!("trabalhos:  {}", r.jobs.join(", "));
+        println!("jobs:       {}", r.jobs.join(", "));
     }
 }
 
@@ -229,15 +229,15 @@ pub async fn run(ws: &Workspace, cmd: BackupCmd, json: bool) -> axp_core::Result
             } else {
                 match (&info.restic, &info.error) {
                     (Some(v), _) => println!("{v}"),
-                    (None, Some(e)) => println!("restic indisponível: {}", e.message),
+                    (None, Some(e)) => println!("restic unavailable: {}", e.message),
                     _ => {}
                 }
-                println!("senhas: {}", info.secrets.label);
+                println!("passwords: {}", info.secrets.label);
                 println!(
                     "cache:  {}",
                     info.cache_dir
                         .map(|c| c.display().to_string())
-                        .unwrap_or_else(|| "padrão do restic".into())
+                        .unwrap_or_else(|| "restic default".into())
                 );
             }
         }
@@ -247,7 +247,7 @@ pub async fn run(ws: &Workspace, cmd: BackupCmd, json: bool) -> axp_core::Result
             let progress: Option<ProgressFn> = (!json).then(|| {
                 Arc::new(|p: Progress| {
                     eprint!(
-                        "\r{:>5.1}%  {} de {} arquivos  {}   ",
+                        "\r{:>5.1}%  {} of {} files  {}   ",
                         p.percent_done * 100.0,
                         p.files_done,
                         p.total_files,
@@ -261,9 +261,9 @@ pub async fn run(ws: &Workspace, cmd: BackupCmd, json: bool) -> axp_core::Result
             } else {
                 eprintln!();
                 println!("{}", done.message);
-                println!("destino: {}", done.dest);
+                println!("destination: {}", done.dest);
                 if let Some(w) = done.warning {
-                    eprintln!("aviso: {w}");
+                    eprintln!("warning: {w}");
                 }
             }
         }
@@ -286,7 +286,7 @@ pub async fn run(ws: &Workspace, cmd: BackupCmd, json: bool) -> axp_core::Result
             if json {
                 print_json(&list);
             } else if list.is_empty() {
-                println!("Nenhum snapshot com esse filtro.");
+                println!("No snapshot matches this filter.");
             } else {
                 for s in list {
                     let tags: Vec<&str> = s
@@ -335,7 +335,7 @@ pub async fn run(ws: &Workspace, cmd: BackupCmd, json: bool) -> axp_core::Result
                 print_json(&done);
             } else {
                 println!(
-                    "Restaurado em {}: {} itens, {}",
+                    "Restored to {}: {} items, {}",
                     done.target.display(),
                     done.files,
                     human_bytes(done.bytes)
@@ -349,7 +349,7 @@ pub async fn run(ws: &Workspace, cmd: BackupCmd, json: bool) -> axp_core::Result
             } else {
                 println!(
                     "{}: {} ({} s)",
-                    if done.ok { "ok" } else { "falhou" },
+                    if done.ok { "ok" } else { "failed" },
                     done.message,
                     done.seconds
                 );
@@ -365,19 +365,15 @@ pub async fn run(ws: &Workspace, cmd: BackupCmd, json: bool) -> axp_core::Result
                 print_json(&done);
             } else {
                 println!(
-                    "{}: {} · {} mantidos, {} {}",
-                    if done.applied {
-                        "Aplicado"
-                    } else {
-                        "Simulação"
-                    },
+                    "{}: {} · {} kept, {} {}",
+                    if done.applied { "Aplicado" } else { "Dry run" },
                     done.retention,
                     done.keep,
                     done.remove,
                     if done.applied {
-                        "removidos"
+                        "removed"
                     } else {
-                        "seriam removidos"
+                        "would be removed"
                     }
                 );
             }
@@ -412,7 +408,7 @@ async fn repo(ws: &Workspace, cmd: RepoCmd, json: bool) -> axp_core::Result<()> 
                 print_json(&done);
             } else {
                 println!(
-                    "Repositório '{}' {} em {}. Senha guardada.",
+                    "Repository '{}' {} at {}. Password stored.",
                     done.repo.settings.id,
                     if done.initialized { "criado" } else { "aberto" },
                     done.repo.location
@@ -424,7 +420,7 @@ async fn repo(ws: &Workspace, cmd: RepoCmd, json: bool) -> axp_core::Result<()> 
             if json {
                 print_json(&list);
             } else if list.is_empty() {
-                println!("Nenhum repositório. Cadastre com `axp backup repo add`.");
+                println!("No repositories. Add one with `axp backup repo add`.");
             } else {
                 for r in list {
                     println!(
@@ -491,7 +487,7 @@ async fn repo(ws: &Workspace, cmd: RepoCmd, json: bool) -> axp_core::Result<()> 
                 print_json(&serde_json::json!({ "id": id, "cli": cli }));
             } else {
                 println!(
-                    "Repositório '{id}' tirado do cadastro e do cofre. Nada foi apagado no destino."
+                    "Repository '{id}' removed from the list and the vault. Nothing was deleted at the destination."
                 );
             }
         }
@@ -515,7 +511,7 @@ async fn job(ws: &Workspace, cmd: JobCmd, json: bool) -> axp_core::Result<()> {
                 (None, Some(project)) => JobSource::Project { project },
                 _ => {
                     return Err(axp_core::Error::InvalidJob(
-                        "informe --store <backend> ou --project <id>".into(),
+                        "enter --store <backend> or --project <id>".into(),
                     ));
                 }
             };
@@ -539,7 +535,7 @@ async fn job(ws: &Workspace, cmd: JobCmd, json: bool) -> axp_core::Result<()> {
                 print_json(&done);
             } else {
                 println!(
-                    "Trabalho '{}' (camada {}): {} → {}",
+                    "Job '{}' (layer {}): {} → {}",
                     done.job.job.id, done.job.layer, done.job.source_label, done.job.dest_label
                 );
                 if !done.job.job.excludes.is_empty() {
@@ -552,7 +548,7 @@ async fn job(ws: &Workspace, cmd: JobCmd, json: bool) -> axp_core::Result<()> {
             if json {
                 print_json(&list);
             } else if list.is_empty() {
-                println!("Nenhum trabalho. Crie com `axp backup job add`.");
+                println!("No jobs. Create one with `axp backup job add`.");
             } else {
                 for j in list {
                     let last = j
@@ -562,7 +558,7 @@ async fn job(ws: &Workspace, cmd: JobCmd, json: bool) -> axp_core::Result<()> {
                         .map(|r| format!("{} {}", if r.ok { "ok" } else { "erro" }, r.at))
                         .unwrap_or_else(|| "nunca rodou".into());
                     println!(
-                        "{:<16} camada {}  {} → {}  ({last})",
+                        "{:<16} layer {}  {} → {}  ({last})",
                         j.job.id, j.layer, j.source_label, j.dest_label
                     );
                 }
@@ -573,7 +569,7 @@ async fn job(ws: &Workspace, cmd: JobCmd, json: bool) -> axp_core::Result<()> {
             if json {
                 print_json(&serde_json::json!({ "id": id, "cli": cli }));
             } else {
-                println!("Trabalho '{id}' removido. Snapshots e zips continuam no destino.");
+                println!("Job '{id}' removed. Snapshots and zips stay at the destination.");
             }
         }
     }

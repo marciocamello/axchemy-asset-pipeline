@@ -169,7 +169,7 @@ impl RcloneRunner {
             }),
             None => Err(Error::Rclone {
                 command: describe(args),
-                message: format!("sem resposta em {} s; processo encerrado", limit.as_secs()),
+                message: format!("no answer in {} s; process stopped", limit.as_secs()),
             }),
         }
     }
@@ -252,7 +252,7 @@ pub fn dump(r: &RcloneRunner) -> Result<Dump> {
     let raw: BTreeMap<String, BTreeMap<String, serde_json::Value>> =
         serde_json::from_str(out.trim()).map_err(|e| Error::Rclone {
             command: "rclone config dump".into(),
-            message: format!("saída inesperada: {e}"),
+            message: format!("unexpected output: {e}"),
         })?;
     Ok(raw
         .into_iter()
@@ -342,7 +342,7 @@ pub fn view(
             state: remote::TokenState::Unknown,
             expires_at: None,
             hours_left: None,
-            message: "ainda não autorizado; autorize no navegador".into(),
+            message: "not authorized yet; authorize it in the browser".into(),
         };
     }
     RemoteView {
@@ -447,7 +447,10 @@ pub fn classify(stderr: &str, success: bool) -> (TestStatus, String) {
         .lines()
         .any(|l| l.contains("ERROR") || l.contains("CRITICAL") || l.contains("Failed"));
     if !errors && success {
-        return (TestStatus::Ok, "conectou e listou a pasta raiz".into());
+        return (
+            TestStatus::Ok,
+            "connected and listed the root folder".into(),
+        );
     }
     if has(&[
         "directory not found",
@@ -456,7 +459,7 @@ pub fn classify(stderr: &str, success: bool) -> (TestStatus, String) {
     ]) {
         return (
             TestStatus::OkEmpty,
-            "conectou; a pasta raiz ainda não existe e é criada na primeira cópia".into(),
+            "connected; the root folder does not exist yet and is created on the first copy".into(),
         );
     }
     if has(&[
@@ -478,7 +481,7 @@ pub fn classify(stderr: &str, success: bool) -> (TestStatus, String) {
     ]) {
         return (
             TestStatus::Auth,
-            format!("o serviço recusou a credencial: {}", concise(stderr)),
+            format!("the service refused the credential: {}", concise(stderr)),
         );
     }
     if has(&[
@@ -493,7 +496,7 @@ pub fn classify(stderr: &str, success: bool) -> (TestStatus, String) {
     ]) {
         return (
             TestStatus::Unreachable,
-            format!("não foi possível conectar: {}", concise(stderr)),
+            format!("could not connect: {}", concise(stderr)),
         );
     }
     (TestStatus::Error, concise(stderr))
@@ -524,7 +527,7 @@ pub fn about(r: &RcloneRunner, name: &str) -> Result<Option<Usage>> {
     let v: serde_json::Value =
         serde_json::from_str(out.stdout.trim()).map_err(|e| Error::Rclone {
             command: format!("rclone about {target}"),
-            message: format!("saída inesperada: {e}"),
+            message: format!("unexpected output: {e}"),
         })?;
     let n = |k: &str| v.get(k).and_then(|x| x.as_u64());
     Ok(Some(Usage {
@@ -568,7 +571,7 @@ pub fn authorize_drive(
     parse_authorize(&all).ok_or_else(|| Error::Rclone {
         command: "rclone authorize drive".into(),
         message: if out.success {
-            "o rclone não devolveu um token".into()
+            "rclone did not return a token".into()
         } else {
             concise(&out.stderr)
         },
@@ -756,7 +759,7 @@ pub fn rcat<T>(
             Error::io("rclone", e)
         }
     })?;
-    let stdin = child.stdin.take().expect("stdin do rclone");
+    let stdin = child.stdin.take().expect("rclone stdin");
     let mut se = child.stderr.take();
     let t_err = std::thread::spawn(move || {
         let mut s = String::new();
@@ -798,7 +801,7 @@ mod tests {
         let (s, m) = classify(refused, true);
         assert_eq!(s, TestStatus::Unreachable);
         assert!(
-            m.starts_with("não foi possível conectar: Failed to create file system"),
+            m.starts_with("could not connect: Failed to create file system"),
             "{m}"
         );
         assert!(!m.contains("NOTICE"), "{m}");

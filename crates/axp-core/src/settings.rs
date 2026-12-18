@@ -74,7 +74,7 @@ fn parse_theme(v: &str) -> Result<Option<Theme>> {
         "light" => Ok(Some(Theme::Light)),
         "system" => Ok(Some(Theme::System)),
         o => Err(Error::InvalidSetting(format!(
-            "tema '{o}': use dark, light ou system"
+            "theme '{o}': use dark, light or system"
         ))),
     }
 }
@@ -84,7 +84,7 @@ fn parse_language(v: &str) -> Result<Option<Language>> {
         "" | "auto" | "pt-BR" | "pt-br" | "pt" => Ok(None),
         "en" | "en-US" | "en-us" => Ok(Some(Language::En)),
         o => Err(Error::InvalidSetting(format!(
-            "idioma '{o}': use pt-BR ou en"
+            "language '{o}': use pt-BR or en"
         ))),
     }
 }
@@ -166,7 +166,7 @@ fn parse_secret(v: &str) -> Result<Option<SecretMode>> {
         "windows" => Ok(Some(SecretMode::Windows)),
         "file" => Ok(Some(SecretMode::File)),
         o => Err(Error::InvalidSetting(format!(
-            "senhas '{o}': use windows, file ou auto"
+            "passwords '{o}': use windows, file or auto"
         ))),
     }
 }
@@ -177,7 +177,7 @@ fn parse_scheduler(v: &str) -> Result<Option<SchedulerMode>> {
         "windows" => Ok(Some(SchedulerMode::Windows)),
         "folder" => Ok(Some(SchedulerMode::Folder)),
         o => Err(Error::InvalidSetting(format!(
-            "agendador '{o}': use windows, folder ou auto"
+            "scheduler '{o}': use windows, folder or auto"
         ))),
     }
 }
@@ -190,12 +190,12 @@ fn parse_axp(v: &str) -> Result<Option<PathBuf>> {
     let p = Path::new(v);
     if !p.is_absolute() {
         return Err(Error::InvalidSetting(format!(
-            "axp '{v}': informe o caminho completo do axp.exe"
+            "axp '{v}': enter the full path of axp.exe"
         )));
     }
     if !p.is_file() {
         return Err(Error::InvalidSetting(format!(
-            "axp '{v}': o arquivo não existe"
+            "axp '{v}': the file does not exist"
         )));
     }
     Ok(Some(crate::home::normalize(p)))

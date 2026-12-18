@@ -313,7 +313,7 @@ impl Workspace {
                     "{} · {}{}",
                     s.id,
                     s.trigger.describe(),
-                    if s.enabled { "" } else { " · desligado" }
+                    if s.enabled { "" } else { " · disabled" }
                 ),
                 &cli,
             )
@@ -351,7 +351,7 @@ impl Workspace {
             .schedule_note(
                 ActivityStatus::Info,
                 "schedule remove",
-                format!("{id} · tarefa {} removida", schedule::task_name(id)),
+                format!("{id} · task {} removed", schedule::task_name(id)),
                 &cli,
             )
             .await;
@@ -387,13 +387,13 @@ impl Workspace {
                 .await
                 .map(|d| {
                     let mut m = format!(
-                        "{} arquivos · {} → {}",
+                        "{} files · {} → {}",
                         d.outcome.files,
                         human(d.outcome.bytes),
                         d.dest
                     );
                     if d.outcome.cap_reached {
-                        m.push_str(" · parou no teto de 24 h");
+                        m.push_str(" · stopped at the 24 h cap");
                     }
                     (true, m)
                 }),
@@ -424,7 +424,7 @@ impl Workspace {
         }
         .await
         .err()
-        .map(|e| format!("execução concluída, mas o registro falhou: {e}"));
+        .map(|e| format!("run finished, but recording it failed: {e}"));
 
         // Último resultado no config (relê: a ação pode ter gravado o config).
         let last = ScheduleLastRun {
@@ -441,7 +441,7 @@ impl Workspace {
             config::save(&self.home, &c)
         });
         if let Err(e) = saved {
-            warning.get_or_insert(format!("não gravou o último resultado: {e}"));
+            warning.get_or_insert(format!("did not save the last result: {e}"));
         }
         let w = self
             .schedule_note(

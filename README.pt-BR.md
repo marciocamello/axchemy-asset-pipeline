@@ -2,9 +2,19 @@
 
 [English](README.md) · **Português**
 
-Ferramenta desktop + CLI (`axp`) para gerenciar projetos Unreal com código em qualquer remoto Git
+Ferramenta desktop + CLI (`axp`) para gerenciar projetos com código em qualquer remoto Git
 (GitHub, GitLab, Forgejo/Gitea, Azure DevOps, servidor próprio),
-binários num backend Git LFS plugável e backups em três camadas.
+binários num backend Git LFS plugável e backups em três camadas. Qualquer repositório Git serve;
+projetos Unreal (com `.uproject`) ganham também a leitura da versão da engine.
+
+A interface está em português e inglês; as mensagens do núcleo e da CLI são em inglês.
+
+## Instalar
+
+Baixe o instalador (`-setup.exe` ou `.msi`, os dois com a CLI `axp`) ou o zip só da CLI em
+[GitHub Releases](https://github.com/marciocamello/axchemy-asset-pipeline/releases) e confira
+com o `SHA256SUMS.txt`. O instalador ainda não é assinado: o SmartScreen do Windows avisa na
+primeira vez (**Mais informações → Executar assim mesmo**).
 
 ## Site e guias
 
@@ -77,6 +87,7 @@ cargo run -p axp-cli -- --help    # a CLI axp
 axp home                                   # pasta de dados em uso
 axp tools                                  # git, git-lfs, rclone, restic: versão ou como instalar
 axp project create meujogo --path X:\Projetos\MeuJogo --remote git@git.exemplo.com:time/meujogo.git
+axp project create site --path X:\Projetos\site     # qualquer repositório Git (--kind generic|unreal)
 #   --remote aceita a URL de clone de qualquer servidor Git (https://, ssh://, git@host:..., file://)
 #   e o formato antigo dono/nome (vira https://github.com/dono/nome.git)
 axp project list

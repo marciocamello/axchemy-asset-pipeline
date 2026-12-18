@@ -438,7 +438,7 @@ impl Workspace {
             let cd = cd.trim();
             if !cd.is_empty() && !Path::new(cd).is_absolute() {
                 return Err(Error::InvalidBackupRepo(format!(
-                    "cache '{cd}' precisa ser um caminho absoluto"
+                    "cache '{cd}' must be an absolute path"
                 )));
             }
             s.cache_dir = (!cd.is_empty()).then(|| cd.to_string());
@@ -454,11 +454,11 @@ impl Workspace {
                 ActivityStatus::Ok,
                 "backup repo set",
                 format!(
-                    "{} · retenção {}{}",
+                    "{} · retention {}{}",
                     u.id,
                     view.settings.retention.describe(),
                     if view.settings.allow_prune {
-                        " · limpeza permitida"
+                        " · cleanup allowed"
                     } else {
                         ""
                     }
@@ -501,7 +501,7 @@ impl Workspace {
             .note(
                 ActivityStatus::Info,
                 "backup repo remove",
-                format!("{id} · tirado do cadastro; nada apagado no destino"),
+                format!("{id} · removed from the list; nothing deleted at the destination"),
                 &cli,
             )
             .await;
@@ -516,7 +516,7 @@ impl Workspace {
                 let b = c.backends.iter().find(|b| &b.id == backend);
                 (
                     format!(
-                        "Store LFS {}",
+                        "LFS store {}",
                         b.map(|b| b.name.as_str()).unwrap_or(backend)
                     ),
                     b.and_then(|b| b.local_path()),
@@ -525,7 +525,7 @@ impl Workspace {
             JobSource::Project { project } => {
                 let p = c.projects.iter().find(|p| &p.id == project);
                 (
-                    format!("Projeto {}", p.map(|p| p.name.as_str()).unwrap_or(project)),
+                    format!("Project {}", p.map(|p| p.name.as_str()).unwrap_or(project)),
                     p.map(|p| p.path.clone()),
                 )
             }
@@ -533,7 +533,7 @@ impl Workspace {
         let dest_label = match j.format {
             JobFormat::Restic => format!("Restic · {}", j.repo.as_deref().unwrap_or("?")),
             JobFormat::Zip => format!(
-                "Zip por dia · {}{}",
+                "Daily zip · {}{}",
                 j.zip_remote.as_deref().unwrap_or("?"),
                 j.zip_path
                     .as_deref()
@@ -602,7 +602,7 @@ impl Workspace {
                 ActivityStatus::Ok,
                 "backup job add",
                 format!(
-                    "{} · camada {} · {} → {}",
+                    "{} · layer {} · {} → {}",
                     job.id, view.layer, view.source_label, view.dest_label
                 ),
                 &cli,
@@ -632,7 +632,7 @@ impl Workspace {
             .note(
                 ActivityStatus::Info,
                 "backup job remove",
-                format!("{id} · só o trabalho; snapshots e zips continuam no destino"),
+                format!("{id} · only the job; snapshots and zips stay at the destination"),
                 &cli,
             )
             .await;
@@ -660,7 +660,7 @@ impl Workspace {
         }
         .await;
         r.err()
-            .map(|e| format!("backup feito, mas o total de 24 h não foi gravado: {e}"))
+            .map(|e| format!("backup done, but the 24 h total was not saved: {e}"))
     }
 
     /// Antes de enviar: token e teto de 24 h do remote.
@@ -702,7 +702,7 @@ impl Workspace {
         let start = Instant::now();
         let result = match view.source_path.clone() {
             None => Err(Error::InvalidJob(format!(
-                "a origem do trabalho '{id}' não existe mais no cadastro"
+                "the source of job '{id}' is no longer registered"
             ))),
             Some(src) if !src.is_dir() => Err(Error::NotAFolder(src)),
             Some(src) => match job.format {
@@ -813,13 +813,13 @@ impl Workspace {
             bytes_sent: sum.data_added_packed,
             message: if dry_run {
                 format!(
-                    "simulação: {}, {} lidos",
+                    "dry run: {}, {} read",
                     files_text(sum.total_files_processed),
                     human(sum.total_bytes_processed)
                 )
             } else {
                 format!(
-                    "snapshot {} · {} ({} novos, {} alterados) · {} enviados",
+                    "snapshot {} · {} ({} new, {} changed) · {} sent",
                     short.clone().unwrap_or_default(),
                     files_text(sum.total_files_processed),
                     sum.files_new,
@@ -843,7 +843,7 @@ impl Workspace {
         at: &str,
     ) -> Result<RunDone> {
         let JobSource::Project { project } = &job.source else {
-            return Err(Error::InvalidJob("Zip só existe na camada 3".into()));
+            return Err(Error::InvalidJob("Zip only exists in layer 3".into()));
         };
         let remote = self
             .get_remote(job.zip_remote.as_deref().unwrap_or_default())
@@ -871,7 +871,7 @@ impl Workspace {
         if blocking(move || rclone::file_exists(&r, &d)).await? {
             return Ok(RunDone {
                 skipped: true,
-                message: format!("o zip de hoje ({name}) já existe; nada enviado"),
+                message: format!("today's zip ({name}) already exists; nothing sent"),
                 ..base
             });
         }
@@ -883,7 +883,7 @@ impl Workspace {
                 files: n.files,
                 bytes_processed: n.bytes,
                 message: format!(
-                    "simulação: {name} teria {} ({})",
+                    "dry run: {name} would have {} ({})",
                     files_text(n.files),
                     human(n.bytes)
                 ),
@@ -907,11 +907,7 @@ impl Workspace {
             files: n.files,
             bytes_processed: n.bytes,
             bytes_sent: sent,
-            message: format!(
-                "{name} · {} · {} enviados",
-                files_text(n.files),
-                human(sent)
-            ),
+            message: format!("{name} · {} · {} sent", files_text(n.files), human(sent)),
             warning,
             ..base
         })
@@ -953,12 +949,9 @@ impl Workspace {
                 ok: sum.num_errors == 0,
                 num_errors: sum.num_errors,
                 message: if sum.num_errors == 0 {
-                    format!("sem erros (amostra de {subset} dos dados)")
+                    format!("no errors (sample of {subset} of the data)")
                 } else {
-                    format!(
-                        "{} erros encontrados; rode `restic check` completo",
-                        sum.num_errors
-                    )
+                    format!("{} errors found; run a full `restic check`", sum.num_errors)
                 },
                 subset,
                 seconds,
@@ -1012,7 +1005,7 @@ impl Workspace {
     ) -> Result<RestoreDone> {
         if !target.is_absolute() {
             return Err(Error::RestoreRefused(format!(
-                "{} precisa ser um caminho absoluto",
+                "{} must be an absolute path",
                 target.display()
             )));
         }
@@ -1024,7 +1017,7 @@ impl Workspace {
                     .is_none();
             if !empty {
                 return Err(Error::RestoreRefused(format!(
-                    "{} já existe e não está vazia; escolha uma pasta nova",
+                    "{} already exists and is not empty; choose a new folder",
                     target.display()
                 )));
             }
@@ -1032,7 +1025,7 @@ impl Workspace {
         let c = config::load(&self.home)?;
         if let Some(p) = c.projects.iter().find(|p| target.starts_with(&p.path)) {
             return Err(Error::RestoreRefused(format!(
-                "{} fica dentro do projeto '{}'; restaure fora dele e copie à mão o que precisar",
+                "{} is inside project '{}'; restore outside it and copy what you need by hand",
                 target.display(),
                 p.id
             )));
@@ -1054,7 +1047,7 @@ impl Workspace {
                 ActivityStatus::Ok,
                 "backup restore",
                 format!(
-                    "{repo} {snapshot} → {} · {} itens, {}",
+                    "{repo} {snapshot} → {} · {} items, {}",
                     target.display(),
                     sum.files_restored,
                     human(sum.bytes_restored)
@@ -1115,13 +1108,13 @@ impl Workspace {
             sum.files_restored == stats.total_file_count && sum.bytes_restored == stats.total_size;
         let message = if ok {
             format!(
-                "restaurou e conferiu {} itens ({})",
+                "restored and verified {} items ({})",
                 sum.files_restored,
                 human(sum.bytes_restored)
             )
         } else {
             format!(
-                "restaurou {} de {} itens ({} de {})",
+                "restored {} of {} items ({} of {})",
                 sum.files_restored,
                 stats.total_file_count,
                 human(sum.bytes_restored),
@@ -1163,18 +1156,18 @@ impl Workspace {
         let (s, r, _) = self.open_repo(id).await?;
         if s.retention.is_empty() {
             return Err(Error::PruneRefused(format!(
-                "o repositório '{id}' não tem política de retenção; configure com `axp backup repo set`"
+                "repository '{id}' has no retention policy; set one with `axp backup repo set`"
             )));
         }
         if apply {
             if !s.allow_prune {
                 return Err(Error::PruneRefused(format!(
-                    "a limpeza está desligada em '{id}'; ligue com `axp backup repo set {id} --allow-prune true`"
+                    "cleanup is turned off in '{id}'; turn it on with `axp backup repo set {id} --allow-prune true`"
                 )));
             }
             if confirm.as_deref() != Some(id) {
                 return Err(Error::PruneRefused(format!(
-                    "confirme digitando o id do repositório (--confirm {id})"
+                    "confirm by typing the repository id (--confirm {id})"
                 )));
             }
         }
@@ -1204,13 +1197,9 @@ impl Workspace {
                 },
                 "backup forget",
                 format!(
-                    "{id} · {} · {keep} mantidos, {remove} {}",
+                    "{id} · {} · {keep} kept, {remove} {}",
                     s.retention.describe(),
-                    if apply {
-                        "removidos"
-                    } else {
-                        "seriam removidos"
-                    }
+                    if apply { "removed" } else { "would be removed" }
                 ),
                 &cli,
             )
@@ -1226,12 +1215,12 @@ impl Workspace {
     }
 }
 
-/// "1 arquivo" / "N arquivos".
+/// "1 file" / "N files".
 fn files_text(n: u64) -> String {
     if n == 1 {
-        "1 arquivo".into()
+        "1 file".into()
     } else {
-        format!("{n} arquivos")
+        format!("{n} files")
     }
 }
 
@@ -1287,7 +1276,8 @@ pub(crate) mod tests {
             id: "demo".into(),
             name: "Demo".into(),
             path: proj.clone(),
-            uproject: "Demo.uproject".into(),
+            kind: crate::project::ProjectKind::Unreal,
+            uproject: Some("Demo.uproject".into()),
             engine: None,
             code: CodeRepo {
                 remote: None,

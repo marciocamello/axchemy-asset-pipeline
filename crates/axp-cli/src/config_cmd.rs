@@ -11,42 +11,42 @@ use crate::print_json;
 
 #[derive(Debug, Subcommand)]
 pub enum ConfigCmd {
-    /// Grava projetos, backends, remotes, repositórios, trabalhos, agendamentos e o histórico
-    /// num arquivo .axpbackup
+    /// Saves projects, backends, remotes, repositories, jobs, schedules and the history
+    /// to an .axpbackup file
     Export {
-        /// Arquivo de saída (.axpbackup)
+        /// Output file (.axpbackup)
         file: PathBuf,
-        /// Não inclui o histórico (banco de atividades)
+        /// Leaves out the history (activity database)
         #[arg(long)]
         no_history: bool,
-        /// Inclui as senhas dos repositórios Restic e os remotes do rclone.conf, cifrados com
-        /// a senha dada (pelo menos 8 caracteres). Guarde o arquivo em lugar seguro.
+        /// Includes the Restic repository passwords and the rclone.conf remotes, encrypted with
+        /// the given password (at least 8 characters). Keep the file in a safe place.
         #[arg(long)]
         with_secrets: bool,
-        /// Senha do arquivo: primeira linha da entrada padrão
+        /// File password: first line of standard input
         #[arg(long, requires = "with_secrets", conflicts_with = "password_file")]
         password_stdin: bool,
-        /// Senha do arquivo: primeira linha deste arquivo
+        /// File password: first line of this file
         #[arg(long, requires = "with_secrets")]
         password_file: Option<PathBuf>,
     },
-    /// Mostra o que entraria; com --apply, importa. Nada é apagado; antes de aplicar, o estado
-    /// atual é exportado para <pasta de dados>\config-backups
+    /// Shows what would come in; with --apply, imports it. Nothing is deleted; before applying, the
+    /// current state is exported to <data folder>\config-backups
     Import {
         file: PathBuf,
-        /// Aplica (sem isso, só mostra a prévia)
+        /// Applies (without it, only shows the preview)
         #[arg(long)]
         apply: bool,
-        /// Troca os itens com o mesmo id e conteúdo diferente
+        /// Replaces the items with the same id and different content
         #[arg(long)]
         overwrite: bool,
-        /// Não acrescenta o histórico do arquivo
+        /// Does not add the history from the file
         #[arg(long)]
         no_history: bool,
-        /// Senha das senhas/remotes do arquivo: primeira linha da entrada padrão
+        /// Password for the file's passwords/remotes: first line of standard input
         #[arg(long, conflicts_with = "password_file")]
         password_stdin: bool,
-        /// Senha das senhas/remotes do arquivo: primeira linha deste arquivo
+        /// Password for the file's passwords/remotes: first line of this file
         #[arg(long)]
         password_file: Option<PathBuf>,
     },
@@ -54,10 +54,10 @@ pub enum ConfigCmd {
 
 fn state(s: ItemState) -> &'static str {
     match s {
-        ItemState::New => "novo",
-        ItemState::Same => "igual",
+        ItemState::New => "new",
+        ItemState::Same => "same",
         ItemState::Different => "diferente",
-        ItemState::Blocked => "não entra",
+        ItemState::Blocked => "not imported",
     }
 }
 
@@ -66,7 +66,7 @@ fn action(a: &str) -> &'static str {
         "add" => "acrescenta",
         "replace" => "troca",
         "skip" => "pula",
-        _ => "mantém o daqui",
+        _ => "keeps the one here",
     }
 }
 
@@ -75,9 +75,9 @@ fn section(s: &str) -> &'static str {
         "projects" => "Projetos",
         "backends" => "Backends LFS",
         "remotes" => "Remotes",
-        "repos" => "Repositórios",
-        "jobs" => "Trabalhos",
-        "schedules" => "Agendamentos",
+        "repos" => "Repositories",
+        "jobs" => "Jobs",
+        "schedules" => "Schedules",
         _ => "Outros",
     }
 }
@@ -85,12 +85,12 @@ fn section(s: &str) -> &'static str {
 fn print_preview(p: &ImportPreview) {
     let m = &p.manifest;
     println!(
-        "arquivo: {} (exportado em {}{}, app {})",
+        "file: {} (exported on {}{}, app {})",
         p.file.display(),
         m.created_at,
         m.machine
             .as_deref()
-            .map(|x| format!(" no {x}"))
+            .map(|x| format!(" on {x}"))
             .unwrap_or_default(),
         m.app_version
     );
@@ -114,23 +114,23 @@ fn print_preview(p: &ImportPreview) {
     }
     if let Some(h) = p.history {
         println!(
-            "histórico: {} atividades, {} envios, {} execuções (só entra o que falta)",
+            "history: {} activities, {} uploads, {} runs (only what is missing comes in)",
             h.activity, h.transfers, h.schedule_runs
         );
     }
     if let Some(s) = &p.secrets {
         println!(
-            "senhas: {} repositórios · remotes do rclone: {}",
+            "passwords: {} repositories · rclone remotes: {}",
             s.restic.len(),
             if s.rclone.is_empty() {
-                "nenhum".to_string()
+                "none".to_string()
             } else {
                 s.rclone.join(", ")
             }
         );
     }
     for w in &p.warnings {
-        println!("aviso: {w}");
+        println!("warning: {w}");
     }
 }
 
@@ -164,7 +164,7 @@ pub async fn run(ws: &Workspace, cmd: ConfigCmd, json: bool) -> axp_core::Result
                 let c = &e.manifest.counts;
                 println!("exportado: {} ({} bytes)", e.file.display(), e.bytes);
                 println!(
-                    "{} projetos, {} backends, {} remotes, {} repositórios, {} trabalhos, {} agendamentos{}{}",
+                    "{} projects, {} backends, {} remotes, {} repositories, {} jobs, {} schedules{}{}",
                     c.projects,
                     c.backends,
                     c.remotes,
@@ -172,18 +172,18 @@ pub async fn run(ws: &Workspace, cmd: ConfigCmd, json: bool) -> axp_core::Result
                     c.jobs,
                     c.schedules,
                     if e.manifest.has_history {
-                        ", histórico"
+                        ", history"
                     } else {
                         ""
                     },
                     if e.manifest.has_secrets {
-                        ", senhas (cifradas)"
+                        ", passwords (encrypted)"
                     } else {
                         ""
                     }
                 );
                 for w in &e.warnings {
-                    println!("aviso: {w}");
+                    println!("warning: {w}");
                 }
             }
         }
@@ -208,7 +208,7 @@ pub async fn run(ws: &Workspace, cmd: ConfigCmd, json: bool) -> axp_core::Result
                     print_json(&p);
                 } else {
                     print_preview(&p);
-                    println!("nada mudou; para importar, rode de novo com --apply");
+                    println!("nothing changed; to import, run again with --apply");
                 }
                 return Ok(());
             }
@@ -227,18 +227,18 @@ pub async fn run(ws: &Workspace, cmd: ConfigCmd, json: bool) -> axp_core::Result
             } else {
                 print_preview(&i.preview);
                 println!(
-                    "importado: {} novos, {} trocados, {} senhas, {} remotes do rclone",
+                    "imported: {} new, {} replaced, {} passwords, {} rclone remotes",
                     i.added, i.replaced, i.passwords, i.rclone_remotes
                 );
                 if let Some(h) = i.history {
                     println!(
-                        "histórico: +{} atividades, +{} envios, +{} execuções",
+                        "history: +{} activities, +{} uploads, +{} runs",
                         h.activity, h.transfers, h.schedule_runs
                     );
                 }
-                println!("estado anterior salvo em {}", i.safety_backup.display());
+                println!("previous state saved at {}", i.safety_backup.display());
                 for w in &i.warnings {
-                    println!("aviso: {w}");
+                    println!("warning: {w}");
                 }
             }
         }

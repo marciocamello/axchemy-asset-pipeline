@@ -15,7 +15,7 @@ use crate::error::{Error, Result};
 use crate::git::{GitRunner, describe, last_lines};
 use crate::lfs::{self, LfsObject};
 use crate::progress;
-use crate::project::Project;
+use crate::project::{Project, ProjectKind};
 
 /// Quantos problemas a lista mostra; o total fica nos contadores.
 const MAX_PROBLEMS: usize = 50;
@@ -81,16 +81,16 @@ pub fn check_integrity(
     sha: bool,
 ) -> Result<IntegrityReport> {
     need_repo(git, dir)?;
-    progress::phase("listar", "Listar os objetos LFS do histórico", 0, 0);
+    progress::phase("listar", "List the LFS objects in the history", 0, 0);
     let objs = lfs::objects(git, dir)?;
     let gd = lfs::git_dir(git, dir)?;
     let store = local_store(lfs_url);
     progress::phase(
         "conferir",
         if sha {
-            "Conferir o SHA-256 de cada objeto"
+            "Verify the SHA-256 of each object"
         } else {
-            "Conferir se cada objeto existe"
+            "Check that each object exists"
         },
         objs.len() as u64,
         objs.iter().map(|o| o.size).sum(),
@@ -114,7 +114,7 @@ pub fn check_integrity(
             if sha && lfs::sha256_file(&path)? != o.oid {
                 corrupt += 1;
                 push(format!(
-                    "corrompido no projeto: {} ({})",
+                    "corrupt in the project: {} ({})",
                     o.name,
                     lfs::short(&o.oid)
                 ));
@@ -128,14 +128,14 @@ pub fn check_integrity(
                 store_missing += 1;
                 if here {
                     push(format!(
-                        "falta no backend (envie com Sincronizar): {} ({})",
+                        "missing in the backend (send it with Sync): {} ({})",
                         o.name,
                         lfs::short(&o.oid)
                     ));
                 } else {
                     lost += 1;
                     push(format!(
-                        "não está nem no projeto nem no backend: {} ({})",
+                        "neither in the project nor in the backend: {} ({})",
                         o.name,
                         lfs::short(&o.oid)
                     ));
@@ -145,7 +145,7 @@ pub fn check_integrity(
     }
 
     // Ponteiros: --dry-run nunca move nada para .git/lfs/bad.
-    progress::phase("ponteiros", "Conferir os ponteiros (git lfs fsck)", 0, 0);
+    progress::phase("ponteiros", "Check the pointers (git lfs fsck)", 0, 0);
     let fsck = git.run(Some(dir), &["lfs", "fsck", "--pointers", "--dry-run"])?;
     let mut pointer_problems = 0;
     for line in fsck.stdout.lines().chain(fsck.stderr.lines()) {
@@ -153,14 +153,14 @@ pub fn check_integrity(
         if l.starts_with("pointer:") {
             pointer_problems += 1;
             push(format!(
-                "ponteiro: {}",
+                "pointer: {}",
                 l.trim_start_matches("pointer:").trim()
             ));
         }
     }
     if !fsck.success && pointer_problems == 0 {
         notes.push(format!(
-            "git lfs fsck --pointers não rodou: {}",
+            "git lfs fsck --pointers did not run: {}",
             last_lines(&fsck.stderr)
         ));
     }
@@ -173,18 +173,16 @@ pub fn check_integrity(
 
     if store.is_none() {
         notes.push(match lfs_url {
-            Some(u) => format!(
-                "backend remoto ({u}): a conferência do servidor fica por conta do envio (Sincronizar)"
-            ),
-            None => "sem .lfsconfig: o projeto não tem backend LFS do app".into(),
+            Some(u) => format!("remote backend ({u}): the server is checked when sending (Sync)"),
+            None => "no .lfsconfig: the project has no LFS backend from the app".into(),
         });
     }
     if !sha {
-        notes.push("conferência rápida: SHA-256 não calculado".into());
+        notes.push("quick check: SHA-256 not computed".into());
     }
     if missing > 0 && store.is_some() && lost == 0 {
         notes.push(format!(
-            "{missing} objetos estão só no backend (normal para versões antigas)"
+            "{missing} objects are only in the backend (normal for old versions)"
         ));
     }
 
@@ -195,29 +193,29 @@ pub fn check_integrity(
         && (store.is_some() || missing == 0);
     let summary = if ok {
         format!(
-            "{} objetos ({}) conferidos{}; nenhum problema",
+            "{} objects ({}) verified{}; no problems",
             objs.len(),
             human(objs.iter().map(|o| o.size).sum()),
-            if sha { " por SHA-256" } else { "" }
+            if sha { " by SHA-256" } else { "" }
         )
     } else {
         let mut parts = Vec::new();
         if corrupt > 0 {
-            parts.push(format!("{corrupt} corrompidos"));
+            parts.push(format!("{corrupt} corrupt"));
         }
         if lost > 0 {
-            parts.push(format!("{lost} perdidos"));
+            parts.push(format!("{lost} lost"));
         }
         if store_missing > lost {
-            parts.push(format!("{} faltam no backend", store_missing - lost));
+            parts.push(format!("{} missing in the backend", store_missing - lost));
         }
         if store.is_none() && missing > 0 {
-            parts.push(format!("{missing} faltam no projeto"));
+            parts.push(format!("{missing} missing in the project"));
         }
         if pointer_problems > 0 {
-            parts.push(format!("{pointer_problems} ponteiros com problema"));
+            parts.push(format!("{pointer_problems} pointers with problems"));
         }
-        format!("{} objetos: {}", objs.len(), parts.join(", "))
+        format!("{} objects: {}", objs.len(), parts.join(", "))
     };
     Ok(IntegrityReport {
         lfs_url: lfs_url.map(str::to_string),
@@ -261,7 +259,7 @@ fn head_not_checked_out(git: &GitRunner, dir: &Path) -> std::result::Result<usiz
         checkout: Option<bool>,
     }
     let l: Listing = serde_json::from_str(out.trim())
-        .map_err(|e| format!("git lfs ls-files --json: saída inesperada: {e}"))?;
+        .map_err(|e| format!("git lfs ls-files --json: unexpected output: {e}"))?;
     Ok(l.files
         .unwrap_or_default()
         .iter()
@@ -348,21 +346,20 @@ pub fn code_status(git: &GitRunner, dir: &Path) -> CodeStatus {
         .unwrap_or(0);
     let mut parts = Vec::new();
     match (&upstream, ahead, behind) {
-        (None, ..) => {
-            parts.push("branch sem remoto configurado (git push -u origin <branch>)".to_string())
-        }
-        (Some(u), Some(0), Some(0)) => parts.push(format!("em dia com {u}")),
+        (None, ..) => parts
+            .push("branch without a remote configured (git push -u origin <branch>)".to_string()),
+        (Some(u), Some(0), Some(0)) => parts.push(format!("up to date with {u}")),
         (Some(u), a, b) => {
             if let Some(a) = a.filter(|a| *a > 0) {
-                parts.push(format!("{a} commits para enviar a {u} (git push)"));
+                parts.push(format!("{a} commits to send to {u} (git push)"));
             }
             if let Some(b) = b.filter(|b| *b > 0) {
-                parts.push(format!("{b} commits novos em {u} (git pull)"));
+                parts.push(format!("{b} new commits on {u} (git pull)"));
             }
         }
     }
     if changed_files > 0 {
-        parts.push(format!("{changed_files} arquivos alterados sem commit"));
+        parts.push(format!("{changed_files} changed files not committed"));
     }
     CodeStatus {
         branch,
@@ -406,9 +403,9 @@ pub fn sync_plan(git: &GitRunner, dir: &Path, lfs_url: &str) -> Result<SyncPlan>
         to_push_bytes,
         code: code_status(git, dir),
         steps: vec![
-            format!("git lfs push --all {lfs_url} (envia ao backend os objetos que faltam)"),
-            "confere no backend os objetos enviados (store local)".into(),
-            "não faz pull, push do código, checkout, reset nem commit".into(),
+            format!("git lfs push --all {lfs_url} (sends the missing objects to the backend)"),
+            "verifies the sent objects in the backend (local store)".into(),
+            "does not pull, push code, checkout, reset or commit".into(),
         ],
     })
 }
@@ -416,7 +413,7 @@ pub fn sync_plan(git: &GitRunner, dir: &Path, lfs_url: &str) -> Result<SyncPlan>
 /// Envia ao backend os objetos LFS presentes no projeto. Objetos que não estão no disco são
 /// pulados (`lfs.allowincompletepush`), nada na árvore de trabalho muda.
 pub fn sync(git: &GitRunner, dir: &Path, lfs_url: &str) -> Result<SyncOutcome> {
-    progress::phase("planejar", "Ver o que falta no backend", 0, 0);
+    progress::phase("planejar", "See what is missing in the backend", 0, 0);
     let plan = sync_plan(git, dir, lfs_url)?;
     let store = local_store(Some(lfs_url));
     if let Some(s) = &store {
@@ -441,7 +438,7 @@ pub fn sync(git: &GitRunner, dir: &Path, lfs_url: &str) -> Result<SyncOutcome> {
     ];
     progress::phase(
         "push",
-        "Enviar ao backend",
+        "Send to the backend",
         plan.to_push.unwrap_or(0) as u64,
         plan.to_push_bytes.unwrap_or(0),
     );
@@ -458,12 +455,12 @@ pub fn sync(git: &GitRunner, dir: &Path, lfs_url: &str) -> Result<SyncOutcome> {
             let (_, local) = present_objects(git, dir)?;
             lfs::verify_objects(s, &local).map_err(|m| Error::Git {
                 command: "conferir backend".into(),
-                message: format!("no backend, {m}"),
+                message: format!("in the backend, {m}"),
             })?;
             (
                 true,
                 format!(
-                    "{pushed} objetos enviados; {} conferidos no backend por SHA-256",
+                    "{pushed} objects sent; {} verified in the backend by SHA-256",
                     local.len()
                 ),
             )
@@ -471,7 +468,7 @@ pub fn sync(git: &GitRunner, dir: &Path, lfs_url: &str) -> Result<SyncOutcome> {
         None => (
             false,
             format!(
-                "envio concluído ({} objetos locais oferecidos ao servidor)",
+                "upload finished ({} local objects offered to the server)",
                 plan.local_objects
             ),
         ),
@@ -543,7 +540,7 @@ pub struct VersionRestore {
 pub fn validate_restore_dest(project: &Path, dest: &Path) -> Result<()> {
     if !dest.is_absolute() {
         return Err(Error::RestoreRefused(format!(
-            "use um caminho completo para a pasta de destino ({})",
+            "use a full path for the destination folder ({})",
             dest.display()
         )));
     }
@@ -556,13 +553,13 @@ pub fn validate_restore_dest(project: &Path, dest: &Path) -> Result<()> {
     let (d, p) = (norm(dest), norm(project));
     if d == p || d.starts_with(&format!("{p}\\")) {
         return Err(Error::RestoreRefused(
-            "a pasta de destino não pode ficar dentro do projeto".into(),
+            "the destination folder cannot be inside the project".into(),
         ));
     }
     if dest.exists() {
         if !dest.is_dir() {
             return Err(Error::RestoreRefused(format!(
-                "{} já existe e não é uma pasta",
+                "{} already exists and is not a folder",
                 dest.display()
             )));
         }
@@ -572,7 +569,7 @@ pub fn validate_restore_dest(project: &Path, dest: &Path) -> Result<()> {
             .is_none();
         if !empty {
             return Err(Error::RestoreRefused(format!(
-                "{} não está vazia: escolha uma pasta nova ou vazia (nada é sobrescrito)",
+                "{} is not empty: choose a new or empty folder (nothing is overwritten)",
                 dest.display()
             )));
         }
@@ -605,10 +602,10 @@ pub fn restore_version(
     let mut steps = Vec::new();
 
     // 1. Clone sem checkout e sem baixar LFS (o smudge vem depois, do backend).
-    progress::phase("clonar", "Clonar o código na pasta nova", 0, 0);
+    progress::phase("clonar", "Clone the code into the new folder", 0, 0);
     let parent = dest
         .parent()
-        .ok_or_else(|| Error::RestoreRefused("pasta de destino inválida".into()))?;
+        .ok_or_else(|| Error::RestoreRefused("invalid destination folder".into()))?;
     std::fs::create_dir_all(parent).map_err(|e| Error::io(parent, e))?;
     let quiet = git.clone().with_env("GIT_LFS_SKIP_SMUDGE", "1");
     let src = dir.to_string_lossy().to_string();
@@ -617,12 +614,16 @@ pub fn restore_version(
         Some(parent),
         &["clone", "--no-checkout", "--quiet", &src, &dst],
     )?;
-    steps.push(format!("clone de {} em {}", dir.display(), dest.display()));
+    steps.push(format!(
+        "clone of {} into {}",
+        dir.display(),
+        dest.display()
+    ));
 
     // 2. Checkout da versão (ponteiros LFS ainda como texto).
-    progress::phase("checkout", "Trazer a versão escolhida", 0, 0);
+    progress::phase("checkout", "Check out the chosen version", 0, 0);
     quiet.ok(Some(dest), &["checkout", "--quiet", "--detach", &commit])?;
-    steps.push(format!("checkout de {}", lfs::short(&commit)));
+    steps.push(format!("checkout of {}", lfs::short(&commit)));
 
     // 3. O remoto do código passa a ser o do projeto (o clone apontaria para a pasta local).
     if let Some(remote) = p.code.remote.as_deref() {
@@ -635,7 +636,7 @@ pub fn restore_version(
     if !objs.is_empty() {
         let url = lfs_url.ok_or_else(|| {
             Error::RestoreRefused(
-                "o projeto não tem backend LFS (.lfsconfig): o código foi restaurado, os arquivos grandes não"
+                "the project has no LFS backend (.lfsconfig): the code was restored, the large files were not"
                     .into(),
             )
         })?;
@@ -655,7 +656,7 @@ pub fn restore_version(
         let total: u64 = objs.iter().map(|o| o.size).sum();
         progress::phase(
             "fetch",
-            "Baixar os arquivos grandes do backend",
+            "Download the large files from the backend",
             objs.len() as u64,
             total,
         );
@@ -673,14 +674,14 @@ pub fn restore_version(
                 message: last_lines(&out.stderr),
             });
         }
-        steps.push(format!("{} objetos LFS baixados de {url}", objs.len()));
-        progress::phase("conferir", "Conferir o SHA-256", objs.len() as u64, total);
+        steps.push(format!("{} LFS objects downloaded from {url}", objs.len()));
+        progress::phase("conferir", "Verify the SHA-256", objs.len() as u64, total);
         lfs::verify_objects(&gd, &objs).map_err(|m| Error::Git {
             command: "conferir SHA-256".into(),
             message: m,
         })?;
-        steps.push(format!("SHA-256 de {} objetos conferido", objs.len()));
-        progress::phase("lfs_checkout", "Colocar os arquivos grandes na pasta", 0, 0);
+        steps.push(format!("SHA-256 of {} objects verified", objs.len()));
+        progress::phase("lfs_checkout", "Put the large files in the folder", 0, 0);
         let co = ["-c", &cfg, "lfs", "checkout"];
         let out = git.run(Some(dest), &co)?;
         if !out.success {
@@ -689,7 +690,7 @@ pub fn restore_version(
                 message: last_lines(&out.stderr),
             });
         }
-        steps.push("arquivos grandes colocados na pasta (git lfs checkout)".into());
+        steps.push("large files put in the folder (git lfs checkout)".into());
     }
     Ok(VersionRestore {
         dest: dest.to_path_buf(),
@@ -706,30 +707,40 @@ pub fn restore_version(
 /// Texto para colar no AGENTS.md: agentes na nuvem não alcançam o store local.
 pub fn agents_instructions(p: &Project, lfs_url: Option<&str>) -> String {
     let local = local_store(lfs_url).is_some();
-    let mut t = String::from("## Arquivos grandes (Git LFS)\n\n");
+    let mut t = String::from("## Large files (Git LFS)\n\n");
     match lfs_url {
         Some(u) if local => t.push_str(&format!(
-            "Os arquivos grandes deste projeto ficam num store Git LFS local (`{u}`) que só \
-             existe no PC do dono. Agentes na nuvem não alcançam esse store.\n\n"
+            "The large files of this project live in a local Git LFS store (`{u}`) that only \
+             exists on the owner's PC. Cloud agents cannot reach this store.\n\n"
         )),
         Some(u) => t.push_str(&format!(
-            "Os arquivos grandes deste projeto ficam no servidor Git LFS `{u}`. Agentes sem \
-             credencial não alcançam esse servidor.\n\n"
+            "The large files of this project live on the Git LFS server `{u}`. Agents without \
+             credentials cannot reach this server.\n\n"
         )),
-        None => t.push_str("Este projeto ainda não tem backend Git LFS configurado.\n\n"),
+        None => t.push_str("This project has no Git LFS backend configured yet.\n\n"),
     }
-    t.push_str(
-        "- Clone com `GIT_LFS_SKIP_SMUDGE=1` (ou `git lfs install --skip-smudge`): só o código e \
-         os ponteiros LFS são baixados.\n\
-         - Arquivos binários (.uasset, .umap, texturas, áudio, .blend) aparecem como ponteiros \
-         de texto (`version https://git-lfs.github.com/spec/v1`). Não abra, não edite e não \
-         apague esses ponteiros.\n\
-         - Não rode `git lfs pull`, `git lfs fetch`, `git lfs push` nem `git lfs migrate`.\n\
-         - Não altere `.lfsconfig`, `.gitattributes` nem `.gitignore` sem pedir.\n\
-         - Trabalhe em código, configs e docs (`Source/`, `Config/`, `*.py`, `*.md`).\n",
-    );
+    let (binaries, work) = match p.kind {
+        ProjectKind::Unreal => (
+            ".uasset, .umap, textures, audio, .blend",
+            "`Source/`, `Config/`, `*.py`, `*.md`",
+        ),
+        ProjectKind::Generic => (
+            "images, audio, video, 3D models, archives",
+            "code, configs and docs",
+        ),
+    };
+    t.push_str(&format!(
+        "- Clone with `GIT_LFS_SKIP_SMUDGE=1` (or `git lfs install --skip-smudge`): only the code \
+         and the LFS pointers are downloaded.\n\
+         - Binary files ({binaries}) show up as text pointers \
+         (`version https://git-lfs.github.com/spec/v1`). Do not open, edit or delete these \
+         pointers.\n\
+         - Do not run `git lfs pull`, `git lfs fetch`, `git lfs push` or `git lfs migrate`.\n\
+         - Do not change `.lfsconfig`, `.gitattributes` or `.gitignore` without asking.\n\
+         - Work on {work}.\n",
+    ));
     if let Some(r) = p.code.remote.as_deref() {
-        t.push_str(&format!("- Código: `{r}`, branch `{}`.\n", p.code.branch));
+        t.push_str(&format!("- Code: `{r}`, branch `{}`.\n", p.code.branch));
     }
     t
 }
@@ -759,7 +770,8 @@ mod tests {
             id: "jogo".into(),
             name: "Jogo".into(),
             path: path.to_path_buf(),
-            uproject: "Jogo.uproject".into(),
+            kind: crate::project::ProjectKind::Unreal,
+            uproject: Some("Jogo.uproject".into()),
             engine: None,
             code: CodeRepo {
                 remote: Some("git@git.exemplo.com:time/jogo.git".into()),
@@ -802,7 +814,7 @@ mod tests {
         assert_eq!(plan.to_push_bytes, Some(4000));
         assert_eq!(plan.code.branch.as_deref(), Some("main"));
         assert!(
-            plan.code.message.contains("sem remoto"),
+            plan.code.message.contains("without a remote"),
             "{}",
             plan.code.message
         );
@@ -822,7 +834,7 @@ mod tests {
 
         let r = check_integrity(g, &proj, Some(&url), true).unwrap();
         assert!(r.ok, "{r:?}");
-        assert!(r.summary.contains("nenhum problema"));
+        assert!(r.summary.contains("no problems"));
     }
 
     #[test]
@@ -907,10 +919,10 @@ mod tests {
         let p = project(d.path());
         let t = agents_instructions(&p, Some("file:///X:/LFSStore/jogo.git"));
         assert!(t.contains("GIT_LFS_SKIP_SMUDGE=1"));
-        assert!(t.contains("store Git LFS local"));
+        assert!(t.contains("local Git LFS store"));
         assert!(t.contains("git@git.exemplo.com:time/jogo.git"));
         let t = agents_instructions(&p, None);
-        assert!(t.contains("ainda não tem backend"));
+        assert!(t.contains("has no Git LFS backend"));
         assert!(mentions(&p, "axp lfs use jogo casa", ""));
         assert!(!mentions(&p, "axp lfs use jogo2 casa", "Outro"));
     }

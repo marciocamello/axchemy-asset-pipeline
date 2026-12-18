@@ -10,14 +10,50 @@ use crate::unreal;
 
 pub const DEFAULT_BRANCH: &str = "main";
 
+/// Kind of project (B-011, D-049). `generic` is any folder at the root of a Git repository;
+/// `unreal` also reads the `.uproject` (name and engine).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ProjectKind {
+    #[default]
+    Generic,
+    Unreal,
+}
+
+impl ProjectKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ProjectKind::Generic => "generic",
+            ProjectKind::Unreal => "unreal",
+        }
+    }
+}
+
+impl std::str::FromStr for ProjectKind {
+    type Err = String;
+    fn from_str(s: &str) -> std::result::Result<Self, Self::Err> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "generic" => Ok(ProjectKind::Generic),
+            "unreal" => Ok(ProjectKind::Unreal),
+            other => Err(format!(
+                "unknown project kind '{other}' (use generic or unreal)"
+            )),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Project {
     pub id: String,
     pub name: String,
-    /// Pasta do projeto Unreal (caminho absoluto).
+    /// Kind of project; configs up to v8 only had Unreal projects (`config::load` converts).
+    #[serde(default)]
+    pub kind: ProjectKind,
+    /// Project folder (absolute path).
     pub path: PathBuf,
-    /// Arquivo `.uproject` dentro da pasta.
-    pub uproject: String,
+    /// `.uproject` file inside the folder (Unreal projects only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub uproject: Option<String>,
     /// `EngineAssociation` lido do `.uproject`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub engine: Option<String>,
@@ -62,6 +98,66 @@ pub struct NewProject {
     pub remote: Option<String>,
     #[serde(default)]
     pub branch: Option<String>,
+    /// Kind of project; `None` detects it (a `.uproject` in the folder makes it Unreal).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<ProjectKind>,
+}
+
+/// What the folder is, before registering it. Only reads.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Detected {
+    pub kind: ProjectKind,
+    /// Display name: the `.uproject` name or the folder name.
+    pub name: String,
+    pub uproject: Option<unreal::UprojectInfo>,
+}
+
+/// The folder is the root of a Git repository (`.git` folder, or `.git` file of a worktree).
+pub fn has_git(dir: &Path) -> bool {
+    dir.join(".git").exists()
+}
+
+/// Detects (or checks the requested) kind of the folder.
+///
+/// - `unreal`: needs exactly one `.uproject`;
+/// - `generic`: needs the folder to be the root of a Git repository;
+/// - `None`: Unreal when there is a `.uproject`, otherwise generic.
+pub fn detect(dir: &Path, wanted: Option<ProjectKind>) -> Result<Detected> {
+    if !dir.is_dir() {
+        return Err(Error::NotAFolder(dir.to_path_buf()));
+    }
+    let unreal = || {
+        unreal::inspect(dir).map(|info| Detected {
+            kind: ProjectKind::Unreal,
+            name: info.name.clone(),
+            uproject: Some(info),
+        })
+    };
+    let generic = || {
+        if !has_git(dir) {
+            return Err(Error::NotAGitRepo(dir.to_path_buf()));
+        }
+        Ok(Detected {
+            kind: ProjectKind::Generic,
+            name: folder_name(dir),
+            uproject: None,
+        })
+    };
+    match wanted {
+        Some(ProjectKind::Unreal) => unreal(),
+        Some(ProjectKind::Generic) => generic(),
+        None => match unreal() {
+            Err(Error::NoUproject(_)) => generic(),
+            other => other,
+        },
+    }
+}
+
+fn folder_name(dir: &Path) -> String {
+    dir.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .filter(|n| !n.is_empty())
+        .unwrap_or_else(|| "project".to_string())
 }
 
 pub fn validate_id(id: &str) -> Result<()> {
@@ -111,29 +207,29 @@ pub fn validate_remote(url: &str) -> Result<()> {
     let bad = |why: &str| Err(Error::InvalidRepo(format!("{url}: {why}")));
     let u = url.trim();
     if u.is_empty() || u.len() > 500 {
-        return bad("informe a URL do remoto Git");
+        return bad("enter the URL of the Git remote");
     }
     if u.chars().any(|c| c.is_whitespace() || c.is_control()) {
-        return bad("a URL não pode ter espaços");
+        return bad("the URL cannot have spaces");
     }
     let lower = u.to_ascii_lowercase();
     if let Some(scheme) = SCHEMES.iter().find(|s| lower.starts_with(**s)) {
         let rest = &u[scheme.len()..];
         if rest.is_empty() || rest.starts_with('/') && *scheme != "file://" {
-            return bad("falta o servidor depois de ://");
+            return bad("the server is missing after ://");
         }
         let authority = rest.split('/').next().unwrap_or("");
         if let Some((userinfo, _)) = authority.rsplit_once('@')
             && userinfo.contains(':')
         {
             return bad(
-                "não coloque senha ou token na URL; o Git pede e guarda no gerenciador de credenciais",
+                "do not put a password or token in the URL; Git asks for it and keeps it in the credential manager",
             );
         }
         return Ok(());
     }
     if lower.contains("://") {
-        return bad("use https://, ssh://, git:// ou file://");
+        return bad("use https://, ssh://, git:// or file://");
     }
     if Path::new(u).is_absolute() || u.starts_with("\\\\") {
         return Ok(());
@@ -150,7 +246,7 @@ pub fn validate_remote(url: &str) -> Result<()> {
         }
     }
     bad(
-        "exemplos: https://servidor/dono/jogo.git, git@servidor:dono/jogo.git, ssh://git@servidor/dono/jogo.git",
+        "examples: https://server/owner/game.git, git@server:owner/game.git, ssh://git@server/owner/game.git",
     )
 }
 
@@ -159,7 +255,7 @@ pub fn remote_host(url: &str) -> String {
     let u = url.trim();
     let lower = u.to_ascii_lowercase();
     if lower.starts_with("file://") || Path::new(u).is_absolute() {
-        return "pasta local".into();
+        return "local folder".into();
     }
     if let Some(s) = SCHEMES.iter().find(|s| lower.starts_with(**s)) {
         let authority = u[s.len()..].split('/').next().unwrap_or("");
@@ -212,7 +308,7 @@ pub fn suggest_id(name: &str) -> String {
         .collect();
     let trimmed = trimmed.trim_end_matches('-').to_string();
     if trimmed.is_empty() {
-        "projeto".to_string()
+        "project".to_string()
     } else {
         trimmed
     }
@@ -271,7 +367,7 @@ pub fn create(config: &mut Config, new: &NewProject, now: &str) -> Result<Projec
         return Err(Error::DuplicateId(new.id.clone()));
     }
     let path = absolute(&new.path)?;
-    let info = unreal::inspect(&path)?;
+    let found = detect(&path, new.kind)?;
     if let Some(other) = find_by_path(config, &path) {
         return Err(Error::DuplicatePath {
             path,
@@ -284,14 +380,19 @@ pub fn create(config: &mut Config, new: &NewProject, now: &str) -> Result<Projec
         .clone()
         .map(|n| n.trim().to_string())
         .filter(|n| !n.is_empty())
-        .unwrap_or_else(|| info.name.clone());
+        .unwrap_or_else(|| found.name.clone());
 
+    let (uproject, engine) = match found.uproject {
+        Some(u) => (Some(u.file_name), u.engine),
+        None => (None, None),
+    };
     let project = Project {
         id: new.id.clone(),
         name,
+        kind: found.kind,
         path,
-        uproject: info.file_name,
-        engine: info.engine,
+        uproject,
+        engine,
         code: CodeRepo { remote, branch },
         created_at: now.to_string(),
         lfs: None,
@@ -334,6 +435,9 @@ pub fn create_command(new: &NewProject) -> String {
         .filter(|s| !s.is_empty() && *s != DEFAULT_BRANCH)
     {
         cmd.push_str(&format!(" --branch {branch}"));
+    }
+    if let Some(kind) = new.kind {
+        cmd.push_str(&format!(" --kind {}", kind.as_str()));
     }
     cmd
 }
@@ -442,7 +546,7 @@ mod tests {
             "codeberg.org"
         );
         assert_eq!(remote_host("ssh://git@host.x:22/r.git"), "host.x");
-        assert_eq!(remote_host("file:///X:/r.git"), "pasta local");
+        assert_eq!(remote_host("file:///X:/r.git"), "local folder");
     }
 
     #[test]
@@ -459,7 +563,7 @@ mod tests {
         assert_eq!(suggest_id("MeuJogo"), "meu-jogo");
         assert_eq!(suggest_id("OutroJogo"), "outro-jogo");
         assert_eq!(suggest_id("My Game 2"), "my-game-2");
-        assert_eq!(suggest_id("123"), "projeto");
+        assert_eq!(suggest_id("123"), "project");
         validate_id(&suggest_id("MeuJogo")).unwrap();
     }
 
@@ -478,6 +582,8 @@ mod tests {
         )
         .unwrap();
         assert_eq!(p.name, "Jogo");
+        assert_eq!(p.kind, ProjectKind::Unreal);
+        assert_eq!(p.uproject.as_deref(), Some("Jogo.uproject"));
         assert_eq!(p.engine.as_deref(), Some("5.4"));
         assert_eq!(p.code.branch, "main");
         // Formato antigo `dono/nome` vira a URL do GitHub.
@@ -537,10 +643,77 @@ mod tests {
             name: None,
             remote: Some("git@git.local:dono/meujogo.git".into()),
             branch: Some("main".into()),
+            kind: None,
         });
         assert_eq!(
             cmd,
             "axp project create meujogo --path \"X:\\Game Projects\\MeuJogo\" --remote git@git.local:dono/meujogo.git"
         );
+        let cmd = create_command(&NewProject {
+            id: "site".into(),
+            path: "X:\\Site".into(),
+            kind: Some(ProjectKind::Generic),
+            ..Default::default()
+        });
+        assert_eq!(
+            cmd,
+            "axp project create site --path X:\\Site --kind generic"
+        );
+    }
+
+    /// Folder with a `.git` folder and nothing else (B-011).
+    fn fake_git_folder(base: &Path, name: &str) -> PathBuf {
+        let dir = base.join(name);
+        std::fs::create_dir_all(dir.join(".git")).unwrap();
+        dir
+    }
+
+    #[test]
+    fn pasta_git_qualquer_vira_projeto_generico() {
+        let d = temp_dir();
+        let path = fake_git_folder(d.path(), "My Site");
+        let mut c = Config::default();
+        let p = create(&mut c, &new_project("site", &path), NOW).unwrap();
+        assert_eq!(p.kind, ProjectKind::Generic);
+        assert_eq!(p.name, "My Site");
+        assert_eq!(p.uproject, None);
+        assert_eq!(p.engine, None);
+        let json = serde_json::to_string(&p).unwrap();
+        assert!(json.contains("\"kind\":\"generic\""), "{json}");
+        assert!(!json.contains("uproject"), "{json}");
+    }
+
+    #[test]
+    fn deteccao_e_tipo_pedido() {
+        let d = temp_dir();
+        // Unreal project with Git: detected as Unreal, can be registered as generic.
+        let u = fake_unreal_project(d.path(), "Jogo", Some("5.4"));
+        std::fs::create_dir_all(u.join(".git")).unwrap();
+        assert_eq!(detect(&u, None).unwrap().kind, ProjectKind::Unreal);
+        let g = detect(&u, Some(ProjectKind::Generic)).unwrap();
+        assert_eq!((g.kind, g.name.as_str()), (ProjectKind::Generic, "Jogo"));
+
+        // Folder without Git and without .uproject: neither kind.
+        let empty = d.path().join("vazia");
+        std::fs::create_dir_all(&empty).unwrap();
+        assert_eq!(detect(&empty, None).unwrap_err().code(), "not_a_git_repo");
+        assert_eq!(
+            detect(&empty, Some(ProjectKind::Unreal))
+                .unwrap_err()
+                .code(),
+            "no_uproject"
+        );
+
+        // Git folder asked as Unreal: needs the .uproject.
+        let git = fake_git_folder(d.path(), "lib");
+        assert_eq!(
+            detect(&git, Some(ProjectKind::Unreal)).unwrap_err().code(),
+            "no_uproject"
+        );
+        assert_eq!(
+            "UNREAL".parse::<ProjectKind>().unwrap(),
+            ProjectKind::Unreal
+        );
+        assert!("perforce".parse::<ProjectKind>().is_err());
     }
 }

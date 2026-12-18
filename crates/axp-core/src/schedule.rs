@@ -53,10 +53,10 @@ impl ScheduleAction {
     pub fn label(&self) -> String {
         match self {
             ScheduleAction::Backup { job } => format!("Backup · {job}"),
-            ScheduleAction::Check { repo } => format!("Verificação · {repo}"),
-            ScheduleAction::RestoreTest { repo } => format!("Teste de restauração · {repo}"),
+            ScheduleAction::Check { repo } => format!("Check · {repo}"),
+            ScheduleAction::RestoreTest { repo } => format!("Restore test · {repo}"),
             ScheduleAction::Copy { remote, source, .. } => {
-                format!("Cópia · {} → {remote}", source.display())
+                format!("Copy · {} → {remote}", source.display())
             }
         }
     }
@@ -113,6 +113,19 @@ impl Weekday {
         }
     }
 
+    pub fn short_en(self) -> &'static str {
+        match self {
+            Weekday::Mon => "Mon",
+            Weekday::Tue => "Tue",
+            Weekday::Wed => "Wed",
+            Weekday::Thu => "Thu",
+            Weekday::Fri => "Fri",
+            Weekday::Sat => "Sat",
+            Weekday::Sun => "Sun",
+        }
+    }
+
+    /// Portuguese short name, still accepted as input (`--days seg,qua`).
     pub fn short_pt(self) -> &'static str {
         match self {
             Weekday::Mon => "seg",
@@ -145,7 +158,7 @@ impl Weekday {
                 let en = format!("{w:?}").to_lowercase();
                 v == en || v == w.short_pt() || (w.short_pt() == "sáb" && v == "sab")
             })
-            .ok_or_else(|| Error::InvalidSchedule(format!("dia da semana inválido: '{s}'")))
+            .ok_or_else(|| Error::InvalidSchedule(format!("invalid day of the week: '{s}'")))
     }
 }
 
@@ -167,10 +180,10 @@ impl Trigger {
 
     pub fn describe(&self) -> String {
         match self {
-            Trigger::Daily { time } => format!("todo dia às {time}"),
+            Trigger::Daily { time } => format!("every day at {time}"),
             Trigger::Weekly { days, time } => {
-                let d: Vec<&str> = days.iter().map(|d| d.short_pt()).collect();
-                format!("{} às {time}", d.join(", "))
+                let d: Vec<&str> = days.iter().map(|d| d.short_en()).collect();
+                format!("{} at {time}", d.join(", "))
             }
         }
     }
@@ -279,13 +292,13 @@ pub fn validate_id(id: &str) -> Result<()> {
         Ok(())
     } else {
         Err(Error::InvalidSchedule(format!(
-            "id '{id}' inválido: use 2 a 40 caracteres, minúsculas, dígitos e '-', começando por letra"
+            "invalid id '{id}': use 2 to 40 characters, lowercase letters, digits and '-', starting with a letter"
         )))
     }
 }
 
 pub fn parse_time(s: &str) -> Result<Time> {
-    let bad = || Error::InvalidSchedule(format!("horário '{s}' inválido: use HH:MM (ex.: 03:00)"));
+    let bad = || Error::InvalidSchedule(format!("invalid time '{s}': use HH:MM (e.g. 03:00)"));
     let (h, m) = s.trim().split_once(':').ok_or_else(bad)?;
     if h.is_empty() || h.len() > 2 || m.len() != 2 {
         return Err(bad());
@@ -304,7 +317,7 @@ pub fn normalize_trigger(t: &Trigger) -> Result<Trigger> {
         Trigger::Weekly { days, .. } => {
             if days.is_empty() {
                 return Err(Error::InvalidSchedule(
-                    "agendamento semanal precisa de pelo menos um dia".into(),
+                    "a weekly schedule needs at least one day".into(),
                 ));
             }
             let mut d = days.clone();
@@ -334,7 +347,7 @@ pub fn validate_action(c: &Config, a: &ScheduleAction) -> Result<()> {
         ScheduleAction::Copy { source, .. } => {
             if !source.is_absolute() {
                 return Err(Error::InvalidSchedule(format!(
-                    "a pasta de origem precisa de caminho completo: {}",
+                    "the source folder needs a full path: {}",
                     source.display()
                 )));
             }
