@@ -31,3 +31,6 @@ Thumbs.db
 
 # Padrões pessoais do teste sem_caminhos_do_pc
 .forbidden-local.txt
+
+# axp.exe copied next to the app by the release build (tauri.release.json, D-051)
+apps/desktop/src-tauri/binaries/

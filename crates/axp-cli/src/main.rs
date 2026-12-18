@@ -403,13 +403,11 @@ fn verbose_sink() -> axp_core::progress::Sink {
                 return;
             }
             *l = std::time::Instant::now();
-            let pct = if e.bytes_total > 0 {
-                format!("{:>3}% ", e.bytes_done * 100 / e.bytes_total)
-            } else if e.total > 0 {
-                format!("{:>3}% ", e.done * 100 / e.total)
-            } else {
-                String::new()
-            };
+            let pct = (e.bytes_done * 100)
+                .checked_div(e.bytes_total)
+                .or_else(|| (e.done * 100).checked_div(e.total))
+                .map(|p| format!("{p:>3}% "))
+                .unwrap_or_default();
             let items = if e.total > 0 {
                 format!("{}/{}", e.done, e.total)
             } else {
